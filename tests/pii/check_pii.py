@@ -23,6 +23,7 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
 
+from lista_branca import permitido  # noqa: E402
 from pii_redactor import listar_violacoes  # noqa: E402
 
 EXCLUIR_DIRS = {
@@ -89,6 +90,15 @@ def _scan_staged(mode: str) -> int:
     violacoes: list[tuple[str, str, str]] = []
     for nome in nomes:
         p = Path(nome)
+        # 7a.CK.2 -- lista BRANCA, ANTES do detector e da elegibilidade. O
+        # detector e lista negra e nao fecha o buraco do nome imprevisto
+        # (`livro.jsonl` nao casa regex de CPF). Falha fechado, como o resto.
+        if not permitido(nome):
+            violacoes.append(
+                ("fora_da_lista_branca", nome,
+                 "nome nao esta na lista do que pode entrar no repo publico")
+            )
+            continue
         if p.suffix.lower() in EXTENSOES_PROIBIDAS:
             violacoes.append(("extensao_proibida", nome, f"extensao {p.suffix.lower()}"))
             continue

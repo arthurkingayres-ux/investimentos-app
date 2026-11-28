@@ -88,3 +88,15 @@ jobs:
 
       - name: Run PII scanner (recursivo, mode=audit)
         run: python tests/pii/check_pii.py --mode audit --path .
+
+      # 7a.CK.2: a lista branca do `--staged` nasceu sem gatilho automatico --
+      # medido em 28/11/2026, este job rodava SO o scanner acima, e a suite
+      # `tests/pii/` nunca rodava em lugar nenhum. Sem o corpus do
+      # `investimentos` ao lado, as 2 provas do corpus pulam com razao
+      # declarada; as 8 restantes (forma, arvore rastreada inteira, integracao
+      # do --staged) rodam aqui e sao o que guarda a camada 1.
+      - name: Install pytest
+        run: pip install pytest
+
+      - name: Run lista branca tests (camada 1)
+        run: python -m pytest tests/pii/ -q -rs
