@@ -66,7 +66,7 @@ ARQUIVOS_RAIZ = frozenset({
 })
 
 # (ii) <primeiro componente> -> extensoes permitidas sob ele, em qualquer
-# profundidade. `None` = qualquer nome, inclusive sem extensao.
+# profundidade. Nome sem extensao vai em DIRETORIOS_SEM_EXTENSAO.
 DIRETORIOS = {
     "css": {".css"},
     "js": {".js"},
