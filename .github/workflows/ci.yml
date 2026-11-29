@@ -15,17 +15,17 @@ jobs:
     # Teto (7a.BW.3): repo privado gasta a cota da conta; verde leva 7-10 min.
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Historico completo: tests/e2e/cache-bust.spec.ts le o git log e
           # recusa clone raso (sem historico o guard passaria vacuo).
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.14'
 
@@ -70,7 +70,7 @@ jobs:
 
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: playwright-report/
@@ -80,9 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.14'
 
@@ -95,8 +95,13 @@ jobs:
       # `investimentos` ao lado, as 2 provas do corpus pulam com razao
       # declarada; as 8 restantes (forma, arvore rastreada inteira, integracao
       # do --staged) rodam aqui e sao o que guarda a camada 1.
+      # `ruamel.yaml` (7a.CK.5): a trava de supply chain dos workflows le o YAML
+      # PARSEADO, nunca por substring -- um `assert "@v4" not in texto` casaria
+      # com o comentario que cita a tag ao lado do SHA. Sem esta dependencia o
+      # arquivo de teste daria ERROR de import, e um ERROR de coleta e tao
+      # silencioso quanto um teste ausente.
       - name: Install pytest
-        run: pip install pytest
+        run: pip install pytest ruamel.yaml
 
       - name: Run lista branca tests (camada 1)
         run: python -m pytest tests/pii/ -q -rs
