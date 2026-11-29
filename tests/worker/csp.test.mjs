@@ -15,33 +15,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import worker, { CABECALHOS_DE_SEGURANCA } from "../../worker/index.js";
+import { parsearHeaders } from "../_headers.mjs";
 import { assinarJwt, cifraFicticia, claimsValidas, envBase, fetchFalso, kvMemoria, parDeChaves } from "./helpers.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** Espelho do parser de `tests/e2e/csp.spec.ts`: bloco -> mapa de cabecalhos. */
-function parsearHeaders(texto) {
-  const blocos = new Map();
-  let atual = null;
-  for (const bruta of texto.split(/\r?\n/)) {
-    const semComentario = bruta.replace(/^\s*#.*$/, "");
-    if (!semComentario.trim()) continue;
-    const indentada = /^\s/.test(semComentario);
-    const linha = semComentario.trim();
-    if (!indentada) {
-      assert.ok(linha.startsWith("/"), `bloco nao comeca em "/": ${linha}`);
-      atual = new Map();
-      blocos.set(linha, atual);
-      continue;
-    }
-    assert.ok(atual !== null, `cabecalho antes de qualquer bloco: ${linha}`);
-    const sep = linha.indexOf(":");
-    assert.ok(sep > 0, `linha de cabecalho sem ":": ${linha}`);
-    atual.set(linha.slice(0, sep).trim().toLowerCase(), linha.slice(sep + 1).trim());
-  }
-  return blocos;
-}
-
+// O parser e o MESMO de `tests/e2e/csp.spec.ts` -- `tests/_headers.mjs`, um so
+// modulo nas duas suites. A primeira versao desta sub-fase tinha uma copia em
+// cada arquivo, e o board pegou o custo: nada ligava os dois espelhos, e eles
+// podiam divergir sem um teste ficar vermelho.
 const DO_ARQUIVO = parsearHeaders(fs.readFileSync(path.join(RAIZ, "_headers"), "utf8")).get("/*");
 
 const par = await parDeChaves();
@@ -114,14 +96,25 @@ test("as respostas de ERRO tambem levam: 401, 404, 405, 400 e 429", async () => 
   conferir(await pedir("/comite/nao-existe"), "404");
   conferir(await pedir("/olho", { method: "POST" }), "405");
   conferir(await pedir("/comite/pedido", { method: "POST", corpo: { cifra: "!!", imediato: false } }), "400");
-  await kv.put("limite:2026-01-01", "3");
-  // O limite e por dia BRT corrente; aqui basta provar o caminho 429 com a
-  // chave do dia de hoje.
-  const { iso } = { iso: new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10) };
+  // O limite e por dia BRT (UTC-3, sem horario de verao desde 2019): a chave
+  // que o Worker consulta e a do dia corrente em Brasilia, e so ela produz 429.
+  const iso = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
   await kv.put(`limite:${iso}`, "3");
   const r = await pedir("/comite/pedido", { method: "POST", corpo: { cifra: cifraFicticia(), imediato: false } });
   assert.equal(r.status, 429);
   conferir(r, "429");
+});
+
+test("os SUBCAMINHOS das tres rotas (404 atras do Access) tambem levam", async () => {
+  // `/olho/*`, `/reserva/*` e `/conferencia/*` estao no `run_worker_first` do
+  // wrangler.jsonc: o Worker responde 404 por eles, e esse 404 e uma resposta
+  // gerada pelo Worker -- o `_headers` nao a cobre. Hoje isso esta garantido
+  // pelo ponto unico de saida; o teste trava a garantia, nao a implementacao.
+  for (const caminho of ["/olho/x", "/reserva/x", "/conferencia/x"]) {
+    const r = await pedir(caminho);
+    assert.equal(r.status, 404, caminho);
+    conferir(r, `404 em ${caminho}`);
+  }
 });
 
 test("os cabecalhos de seguranca NAO sobrescrevem content-type nem cache-control", async () => {

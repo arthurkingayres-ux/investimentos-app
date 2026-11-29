@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/arthurkingayres-ux/investimentos-app/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurkingayres-ux/investimentos-app/actions/workflows/ci.yml)
 
-PWA estático para visualização de carteira pessoal. Dados cifrados no client-side com PIN. Hospedado no GitHub Pages.
+PWA estático para visualização de carteira pessoal. Os dados publicados aqui são cifrados e só são decifrados no aparelho. Servido pelo Worker `investimentos-app` da Cloudflare, atrás do Cloudflare Access (o GitHub Pages foi desligado na fase 7a.BW.2); os cabeçalhos de segurança das respostas de asset vivem no `_headers` da raiz.
 
 ## Rotas
 

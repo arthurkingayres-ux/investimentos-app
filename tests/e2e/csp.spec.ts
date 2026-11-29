@@ -12,56 +12,20 @@
  * `expect(texto).toContain("connect-src 'self'")`: substring passa com
  * `connect-src 'self' https://qualquer-coisa` e com a diretiva escrita dentro
  * de um comentário (`finding_prova_do_plano_colide_com_texto_do_plano`).
+ *
+ * O parser vive em `tests/_headers.mjs`, UM só, compartilhado com o
+ * `csp.test.mjs` (board da CK.3: cópia em cada arquivo podia divergir sem
+ * nenhum teste ficar vermelho).
  */
 import { test, expect } from "@playwright/test";
 import fs from "fs";
 import path from "path";
+import { padraoAlcanca, parsearCsp, parsearHeaders } from "../_headers.mjs";
 
 const RAIZ = path.resolve(__dirname, "..", "..");
 
-/**
- * Parseia o `_headers` na forma do Workers Static Assets: linha sem indentação
- * que começa em `/` abre um bloco; linhas indentadas `Nome: valor` são os
- * cabeçalhos dele. `#` é comentário. Nome de cabeçalho é case-insensitive
- * (HTTP), e normalizamos para minúsculas.
- */
-export function parsearHeaders(texto: string): Map<string, Map<string, string>> {
-  const blocos = new Map<string, Map<string, string>>();
-  let atual: Map<string, string> | null = null;
-  for (const bruta of texto.split(/\r?\n/)) {
-    const semComentario = bruta.replace(/^\s*#.*$/, "");
-    if (!semComentario.trim()) continue;
-    const indentada = /^\s/.test(semComentario);
-    const linha = semComentario.trim();
-    if (!indentada) {
-      if (!linha.startsWith("/")) throw new Error(`bloco nao comeca em "/": ${linha}`);
-      atual = new Map<string, string>();
-      blocos.set(linha, atual);
-      continue;
-    }
-    if (atual === null) throw new Error(`cabecalho antes de qualquer bloco: ${linha}`);
-    const sep = linha.indexOf(":");
-    if (sep <= 0) throw new Error(`linha de cabecalho sem ":": ${linha}`);
-    atual.set(linha.slice(0, sep).trim().toLowerCase(), linha.slice(sep + 1).trim());
-  }
-  return blocos;
-}
-
-/** `default-src 'self'; img-src 'self' data:` → `{"default-src": ["'self'"], ...}`. */
-export function parsearCsp(valor: string): Map<string, string[]> {
-  const diretivas = new Map<string, string[]>();
-  for (const parte of valor.split(";")) {
-    const fichas = parte.trim().split(/\s+/).filter(Boolean);
-    if (fichas.length === 0) continue;
-    const nome = fichas[0].toLowerCase();
-    if (diretivas.has(nome)) throw new Error(`diretiva repetida: ${nome}`);
-    diretivas.set(nome, fichas.slice(1));
-  }
-  return diretivas;
-}
-
 /** As fontes exigidas por diretiva, verbatim do §5.3(a) da spec 7a.CK. */
-export const CSP_ESPERADA: Record<string, string[]> = {
+const CSP_ESPERADA: Record<string, string[]> = {
   "default-src": ["'self'"],
   "script-src": ["'self'", "'unsafe-eval'"],
   "style-src": ["'self'", "'unsafe-inline'"],
@@ -73,7 +37,7 @@ export const CSP_ESPERADA: Record<string, string[]> = {
   "form-action": ["'none'"],
 };
 
-export const OUTROS_CABECALHOS: Record<string, string> = {
+const OUTROS_CABECALHOS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };
@@ -81,11 +45,15 @@ export const OUTROS_CABECALHOS: Record<string, string> = {
 test.describe("CSP do app: o `_headers` da raiz", () => {
   const bruto = () => fs.readFileSync(path.join(RAIZ, "_headers"), "utf8");
 
-  test("existe um bloco `/*`, e a CSP tem exatamente as diretivas da spec", () => {
+  test("o arquivo tem UM bloco, e ele é o `/*`", () => {
+    // Bloco extra não é detalhe: um `/js/*` com outra política seria invisível
+    // a um teste que só olhasse o `/*`, e o runtime aplica os dois.
     const blocos = parsearHeaders(bruto());
-    expect([...blocos.keys()]).toContain("/*");
-    const cabecalhos = blocos.get("/*")!;
-    const csp = cabecalhos.get("content-security-policy");
+    expect([...blocos.keys()]).toEqual(["/*"]);
+  });
+
+  test("a CSP do bloco `/*` tem exatamente as diretivas da spec", () => {
+    const csp = parsearHeaders(bruto()).get("/*")!.get("content-security-policy");
     expect(csp, "Content-Security-Policy no bloco /*").toBeTruthy();
     const diretivas = parsearCsp(csp!);
     // Conjunto exato: uma diretiva a mais é desenho novo, não detalhe.
@@ -95,11 +63,14 @@ test.describe("CSP do app: o `_headers` da raiz", () => {
     }
   });
 
-  test("o bloco `/*` traz nosniff e no-referrer", () => {
+  test("o bloco `/*` traz nosniff e no-referrer, e nada além do previsto", () => {
     const cabecalhos = parsearHeaders(bruto()).get("/*")!;
     for (const [nome, valor] of Object.entries(OUTROS_CABECALHOS)) {
       expect(cabecalhos.get(nome), nome).toBe(valor);
     }
+    expect([...cabecalhos.keys()].sort()).toEqual(
+      ["content-security-policy", ...Object.keys(OUTROS_CABECALHOS)].sort(),
+    );
   });
 
   test("o `_headers` não é excluído do deploy pelo `.assetsignore`", () => {
@@ -110,15 +81,21 @@ test.describe("CSP do app: o `_headers` da raiz", () => {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"));
-    for (const padrao of padroes) {
-      const re = new RegExp(`^${padrao.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`);
-      expect(re.test("_headers"), `${padrao} alcança _headers`).toBe(false);
-    }
+    const alcancam = padroes.filter((p) => {
+      const r = padraoAlcanca(p, "_headers");
+      return r.alcanca && !r.negado;
+    });
+    expect(alcancam, "padrão do .assetsignore alcança o _headers").toEqual([]);
   });
 
-  test("controle positivo: o parser rejeita cabeçalho fora de bloco e aceita comentário", () => {
-    expect(() => parsearHeaders("  X: 1\n")).toThrow();
-    const blocos = parsearHeaders("# comentario\n/*\n  X-A: 1\n");
+  test("controle positivo: o parser de `_headers` falha alto, nunca em silêncio", () => {
+    expect(() => parsearHeaders("  X: 1\n"), "cabeçalho fora de bloco").toThrow();
+    expect(() => parsearHeaders("naoComecaComBarra\n"), "bloco sem `/`").toThrow();
+    expect(() => parsearHeaders("/*\n  X: 1\n/*\n  Y: 2\n"), "bloco repetido").toThrow();
+    expect(() => parsearHeaders("/*\n  X: 1\n  x: 2\n"), "cabeçalho repetido").toThrow();
+    expect(() => parsearHeaders("/*\n  sem dois pontos\n"), "linha sem `:`").toThrow();
+    // E aceita o que o runtime aceita: comentário, CRLF, indentação variada.
+    const blocos = parsearHeaders("# nota\r\n/*\r\n    X-A: 1\r\n");
     expect(blocos.get("/*")!.get("x-a")).toBe("1");
   });
 
@@ -126,6 +103,22 @@ test.describe("CSP do app: o `_headers` da raiz", () => {
     const d = parsearCsp("connect-src 'self' https://fora.invalid; object-src 'none'");
     expect(d.get("connect-src")).toEqual(["'self'", "https://fora.invalid"]);
     expect(d.get("connect-src")).not.toEqual(["'self'"]);
+    expect(() => parsearCsp("img-src 'self'; img-src *"), "diretiva repetida").toThrow();
+  });
+
+  test("controle positivo: `padraoAlcanca` tem a semântica do .gitignore", () => {
+    const alcanca = (p: string, c: string) => padraoAlcanca(p, c).alcanca;
+    expect(alcanca("_headers", "_headers")).toBe(true);
+    expect(alcanca("/_headers", "_headers")).toBe(true);
+    expect(alcanca("_*", "_headers")).toBe(true);
+    expect(alcanca("tests", "tests/e2e/csp.spec.ts")).toBe(true);
+    expect(alcanca("tests/", "tests/e2e/csp.spec.ts")).toBe(true);
+    expect(alcanca("*.md", "README.md")).toBe(true);
+    expect(alcanca("*.md", "docs/x.md")).toBe(true); // não ancorado: qualquer nível
+    expect(alcanca("/worker", "tests/worker/csp.test.mjs")).toBe(false); // ancorado
+    expect(alcanca("package*.json", "_headers")).toBe(false);
+    expect(alcanca(".git*", "_headers")).toBe(false);
+    expect(padraoAlcanca("!_headers", "_headers")).toEqual({ alcanca: true, negado: true });
   });
 });
 
