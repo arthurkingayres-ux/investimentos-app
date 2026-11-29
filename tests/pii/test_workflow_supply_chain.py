@@ -51,6 +51,25 @@ _DIRETORIO_WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workfl
 _RE_SHA_FIXO = re.compile(r"^[^@\s]+@[0-9a-f]{40}\Z")
 
 
+def _esta_fixado(valor: str) -> bool:
+    """True quando `uses: <valor>` NAO e ponteiro movel.
+
+    Funcao PURA, separada do laco de proposito. Enquanto o predicado morava
+    dentro da list comprehension do gate, ele so era avaliado sobre dados
+    REAIS -- e todos os `uses` do disco estao fixados. Consequencia medida na
+    SEGUNDA volta do board da CK.5: alargar a isencao (`startswith(".")`, ou
+    `startswith("")`, que isentaria TUDO) deixava a suite inteira verde, e o
+    ramo da acao local nunca era exercitado por ninguem. A trava parecia travar
+    e nao travava.
+
+    `./` isenta porque acao local do proprio repo nao tem ref a fixar: ela vem
+    da arvore que o checkout acabou de materializar, no mesmo commit.
+    """
+    if valor.startswith("./"):
+        return True
+    return bool(_RE_SHA_FIXO.match(valor))
+
+
 def _caminhos_de_workflows() -> list[Path]:
     """Todo `*.yml` e `*.yaml` de `.github/workflows/`, ordenado.
 
@@ -87,7 +106,7 @@ def _uses_de_documento(doc: dict) -> list[tuple[str, str, str]]:
         for i, step in enumerate(job.get("steps") or []):
             usa = step.get("uses")
             if isinstance(usa, str):
-                achados.append((nome_job, step.get("name", f"steps[{i}]"), usa))
+                achados.append((nome_job, step.get("name", f"step[{i}]"), usa))
     return achados
 
 
@@ -124,8 +143,7 @@ def test_todo_uses_fixado_em_sha():
     faltando = [
         f"{arquivo}:{job}:{onde}: {valor}"
         for arquivo, job, onde, valor in _uses_dos_workflows()
-        # acao local do proprio repo (`./.github/actions/x`): nao ha o que fixar
-        if not valor.startswith("./") and not _RE_SHA_FIXO.match(valor)
+        if not _esta_fixado(valor)
     ]
     assert not faltando, (
         f"{len(faltando)} `uses:` sem SHA de 40 caracteres -- tag e ponteiro "
@@ -163,6 +181,51 @@ def test_regex_de_sha_recusa_o_que_tem_de_recusar():
         assert not _RE_SHA_FIXO.match(valor), valor
 
 
+def test_o_predicado_DO_GATE_isenta_local_e_recusa_ponteiro():
+    """O predicado que o gate de fato usa, exercitado com valor que VIOLA.
+
+    O gate avalia `_esta_fixado` so sobre o disco, e o disco esta todo verde:
+    `faltando` e sempre vazia, e por isso alargar a isencao deixava a suite
+    inteira verde. Dois reviewers da 2a volta do board da CK.5 acharam essa
+    lacuna por caminhos diferentes. O teste do regex, acima, NAO cobre isto:
+    ele mede o regex, e a isencao `./` vive fora do regex."""
+    assert _esta_fixado("actions/checkout@" + "a" * 40)
+
+    # Isento: acao local do proprio repo, com ou sem ref.
+    assert _esta_fixado("./.github/actions/x")
+    assert _esta_fixado("./.github/actions/x@" + "a" * 40)
+
+    # Ponteiro movel: o que a fase existe para recusar.
+    assert not _esta_fixado("actions/checkout@v4")
+    assert not _esta_fixado("actions/checkout@v4.4.0")
+    assert not _esta_fixado("actions/checkout@main")
+    assert not _esta_fixado("actions/checkout")
+
+    # A isencao vale so no COMECO e com a barra: sem estas tres, uma isencao
+    # alargada (`startswith(".")`) ou um `in` no lugar do `startswith` passariam
+    # sem nada ficar vermelho.
+    assert not _esta_fixado("owner/./repo@v4")
+    assert not _esta_fixado(".github/actions/x@v4")
+    assert not _esta_fixado("../fora-do-repo@v4")
+
+
+def test_a_varredura_so_promete_o_que_varre():
+    """Faz o LIMITE declarado no docstring do modulo expirar sozinho.
+
+    Ele diz que a trava le `.github/workflows/*.yml|*.yaml` e so eles -- um
+    `uses:` em `runs.steps` de `.github/actions/<x>/action.yml` nao e visto.
+    Hoje a afirmacao e verdadeira porque o diretorio nao existe. Sem este teste
+    ela seria prosa: no dia em que alguem criar uma acao composta, a promessa
+    ficaria maior que a prova e NADA ficaria vermelho."""
+    acoes = Path(__file__).resolve().parents[2] / ".github" / "actions"
+    assert not acoes.exists(), (
+        f"{acoes} passou a existir: uma acao composta tem `uses:` em "
+        "`runs.steps`, que `_uses_de_documento` NAO varre. Estenda a varredura "
+        "a `.github/actions/**/action.yml` -- ou a trava passa a prometer mais "
+        "do que prova (7a.CK.5)."
+    )
+
+
 def test_a_varredura_pega_uses_de_JOB_tambem():
     """O ramo `jobs[].uses` com documento SINTETICO.
 
@@ -172,16 +235,31 @@ def test_a_varredura_pega_uses_de_JOB_tambem():
     nao tem (achado do board da CK.5)."""
     doc = {
         "jobs": {
+            # Job de workflow reutilizavel: `uses:` no nivel do JOB, sem steps.
+            # Misturar os dois seria YAML que o Actions recusa.
             "reutiliza": {"uses": "owner/repo/.github/workflows/x.yml@v1"},
-            "normal": {"steps": [{"name": "s", "uses": "actions/checkout@v4"}]},
+            "normal": {
+                "steps": [
+                    {"name": "s", "uses": "actions/checkout@v4"},
+                    # Step SEM `name`: exercita o default `step[{i}]`, que antes
+                    # era codigo que nenhum teste pisava.
+                    {"uses": "actions/setup-node@v4"},
+                    {"run": "echo sem uses"},  # nao entra: nao tem `uses`
+                ]
+            },
             "sem_steps": {"runs-on": "ubuntu-latest"},
         }
     }
     achados = _uses_de_documento(doc)
     assert ("reutiliza", "jobs.uses", "owner/repo/.github/workflows/x.yml@v1") in achados
     assert ("normal", "s", "actions/checkout@v4") in achados
-    assert len(achados) == 2, achados  # `sem_steps` nao inventa entrada
+    assert ("normal", "step[1]", "actions/setup-node@v4") in achados
+    # `sem_steps` nao inventa entrada, e o step so com `run` nao entra.
+    assert len(achados) == 3, achados
 
-    # E os dois sao RECUSADOS pela regra. Sem esta parte o teste provaria so a
-    # COLETA, e uma coleta que nao alimenta a regra e trava que nao trava nada.
-    assert not any(_RE_SHA_FIXO.match(valor) for _, _, valor in achados)
+    # NAO ha uma quarta assercao reaplicando o predicado a estes tres valores.
+    # Havia, e a 2a volta do board da CK.5 mostrou que era VACUA: apaga-la nao
+    # deixava nada vermelho, porque `_esta_fixado` ja tem o seu proprio teste e
+    # o regex tem o dele. Medido com script de mutacao, nao suposto. Assercao
+    # redundante com comentario que promete prova e pior que assercao ausente.
+    # Este teste cobre a COLETA; quem cobre a REGRA sao os outros dois.
