@@ -121,12 +121,15 @@ test("os SUBCAMINHOS das tres rotas (404 atras do Access) tambem levam", async (
 });
 
 test("os subcaminhos vao ao Worker, nao aos assets (premissa do teste acima)", async () => {
-  // Sem isto o teste anterior poderia passar por vacuidade no dia em que o
-  // desvio para `env.ASSETS` engolisse `/olho/x`: o fake de ASSETS responde
-  // "asset" e NAO leva os cabecalhos, mas quem nao checa o corpo nao ve.
+  // Redundante de proposito, e o board (volta 3) tem razao ao dizer que e
+  // redundante: se o desvio para `env.ASSETS` engolisse `/olho/x`, o
+  // `conferir` do teste acima JA ficaria vermelho, porque o fake de ASSETS
+  // (`helpers.mjs`) nao poe cabecalho nenhum. O que este teste acrescenta e
+  // dizer POR QUE ficou vermelho -- "caiu nos assets" em vez de "falta
+  // cabecalho" -- e isso vale o custo de tres linhas num guard de seguranca.
   for (const caminho of ["/olho/x", "/reserva/x", "/conferencia/x"]) {
     const r = await pedir(caminho);
-    assert.notEqual(await r.clone().text(), "asset", `${caminho} caiu nos assets`);
+    assert.notEqual(await r.text(), "asset", `${caminho} caiu nos assets`);
   }
 });
 

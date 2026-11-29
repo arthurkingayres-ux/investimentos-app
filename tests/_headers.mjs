@@ -25,10 +25,14 @@
  *
  * Forma do Workers Static Assets: linha sem indentação começando em `/` abre um
  * bloco; linha indentada `Nome: valor` é cabeçalho do bloco corrente; `#` é
- * comentário. CRLF e LF valem igual: o `.gitattributes` deste repo tem UMA
- * regra (`scripts/git-hooks/* text eol=lf`) e não normaliza este arquivo, então
- * a terminação do working copy depende do `core.autocrlf` do clone — CRLF no
- * Windows desta casa, LF no runner do CI. Por isso o `split` é `/\r?\n/`.
+ * comentário. CRLF e LF valem igual, e o `split` é `/\r?\n/` porque a resposta
+ * NÃO é estável — medido em 29/11/2026, não inferido: o `.gitattributes` deste
+ * repo tem UMA regra (`scripts/git-hooks/* text eol=lf`), que não alcança este
+ * arquivo, então quem decide é o `core.autocrlf` do clone (`true` no clone
+ * desta casa, logo CRLF depois do próximo checkout que reescreva o arquivo) —
+ * e **neste momento o arquivo está em LF no disco**, porque foi criado assim e
+ * o git ainda não o reescreveu. No runner do CI é sempre LF. Um parser que
+ * dependesse de uma das duas formas quebraria de um lado só.
  *
  * @param {string} texto
  * @returns {Map<string, Map<string, string>>}
@@ -102,6 +106,14 @@ export function parsearCsp(valor) {
  * (os dois padrões de duplo-asterisco e a classe `[_]headers`, todos contra
  * `_headers` / `a/b`; os casos exatos estão no controle positivo do
  * `csp.spec.ts`).
+ *
+ * **Limite conhecido e medido, na direção segura** (board da CK.3, volta 3):
+ * duplo-asterisco colado a texto dos dois lados (`a**b`) atravessa `/` aqui, e
+ * no gitignore não atravessaria. Isso é **falso positivo** — o guard acusaria
+ * exclusão que não existe, que é barulho e falha fechada, nunca o verde falso
+ * que libera o deploy. Nenhum padrão assim existe no `.assetsignore` desta
+ * casa; o limite fica escrito para não ser descoberto por surpresa, já que
+ * modelá-lo custaria mais ramos num parser que o board já corrigiu duas vezes.
  *
  * @param {string} padrao
  * @param {string} caminho relativo à raiz, com `/`
