@@ -22,7 +22,13 @@ import fs from "fs";
 import path from "path";
 
 const RAIZ = path.resolve(__dirname, "..", "..");
-const SHELL = ["index.html", "manifest.webmanifest", "css", "js", "assets"];
+// 7a.CK.3: `_headers` entra aqui. Ele não é arquivo do shell — é o que define
+// os CABEÇALHOS com que o shell é servido, e o Cache API guarda a Response
+// INTEIRA, cabeçalhos incluídos. Num aparelho com o PWA instalado, o SW serve
+// o `./` do cache: o documento continua sem a CSP até um worker novo re-baixar
+// o shell. Uma CSP que não chega ao aparelho instalado não foi entregue, e sem
+// esta linha nenhum teste da casa diria isso.
+const SHELL = ["index.html", "manifest.webmanifest", "css", "js", "assets", "_headers"];
 
 function git(...args: string[]): string {
   return execFileSync("git", args, { cwd: RAIZ, encoding: "utf8" }).trim();

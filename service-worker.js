@@ -29,7 +29,11 @@
 // servindo o cache dele. O install tolerante de antes ativaria um SW com
 // shell vazio, e o `activate` apagaria o cache bom: offline morto.
 
-const CACHE_VERSION = "v142";
+// v143 (7a.CK.3): o `_headers` passou a servir a CSP. O Cache API guarda a
+// Response inteira, cabecalhos incluidos, e o `./` do aparelho instalado vinha
+// do cache -- sem bump, o documento seguiria SEM CSP ate a proxima mudanca de
+// shell. O bump forca o SW novo a re-baixar o shell JA com os cabecalhos.
+const CACHE_VERSION = "v143";
 const CACHE_SHELL = `carteira-shell-${CACHE_VERSION}`;
 const CACHE_DADOS = `carteira-dados-${CACHE_VERSION}`;
 
