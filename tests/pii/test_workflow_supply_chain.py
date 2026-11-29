@@ -29,6 +29,13 @@ entao um comentario que envelheca produz ruido para quem le, nunca verde falso.
 **Preco aceito:** patch de seguranca da acao nao chega sozinho. Fixar e trocar
 atualizacao automatica por atualizacao auditavel; o custo e uma revisao
 periodica dos pares, o mesmo trade-off que a CK.1 aceitou para o CLI do Claude.
+
+**O limite desta trava, escrito para nao virar afirmacao falsa** (achado do
+board da CK.5): ela varre `.github/workflows/*.yml|*.yaml` e **so** eles. Um
+`uses:` dentro de `runs.steps` de uma acao COMPOSTA
+(`.github/actions/<x>/action.yml`) nao e visto aqui. Este repo nao tem esse
+diretorio hoje; se um nascer, a promessa "todo `uses:` fixado" passa a ser maior
+que a prova, e e esta linha que diz onde estender.
 """
 from __future__ import annotations
 
@@ -37,7 +44,11 @@ from pathlib import Path
 
 _DIRETORIO_WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 
-_RE_SHA_FIXO = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
+# `\Z` e nao `$`: em Python `$` casa ANTES de um `\n` final, e `re.match` com
+# `$` aceitava `owner/repo@<40 hex>\n` -- um `uses:` escrito como bloco literal
+# YAML (`uses: |`) entrega exatamente essa string, e o GitHub a trataria como
+# outro ref. Medido; achado do board da CK.5, por dois reviewers independentes.
+_RE_SHA_FIXO = re.compile(r"^[^@\s]+@[0-9a-f]{40}\Z")
 
 
 def _caminhos_de_workflows() -> list[Path]:
@@ -57,23 +68,34 @@ def _documento(caminho: Path) -> dict:
     return YAML(typ="safe").load(caminho.read_text(encoding="utf-8"))
 
 
-def _uses_dos_workflows():
-    """(arquivo, job, onde, valor) de todo `uses:` dos workflows.
+def _uses_de_documento(doc: dict) -> list[tuple[str, str, str]]:
+    """(job, onde, valor) de todo `uses:` de UM documento parseado.
 
     Varre os DOIS lugares onde `uses` e valido: `jobs[].steps[]` (acao) e
     `jobs[]` (workflow reutilizavel). Hoje este repo nao tem nenhum do segundo
     tipo -- e justamente por isso ele entra: uma varredura so de `steps[]`
-    deixaria o primeiro `uses:` de job que nascer amanha passar em silencio."""
+    deixaria o primeiro `uses:` de job que nascer amanha passar em silencio.
+
+    Separada da varredura de disco para que esse ramo seja TESTAVEL com
+    documento sintetico: enquanto so se lia o disco, apagar a linha do ramo
+    `jobs[].uses` deixava tudo verde (achado do board da CK.5)."""
+    achados: list[tuple[str, str, str]] = []
+    for nome_job, job in (doc.get("jobs") or {}).items():
+        usa_job = job.get("uses")
+        if isinstance(usa_job, str):
+            achados.append((nome_job, "jobs.uses", usa_job))
+        for i, step in enumerate(job.get("steps") or []):
+            usa = step.get("uses")
+            if isinstance(usa, str):
+                achados.append((nome_job, step.get("name", f"steps[{i}]"), usa))
+    return achados
+
+
+def _uses_dos_workflows():
+    """(arquivo, job, onde, valor) de todo `uses:` dos workflows em disco."""
     for caminho in _caminhos_de_workflows():
-        doc = _documento(caminho)
-        for nome_job, job in (doc.get("jobs") or {}).items():
-            usa_job = job.get("uses")
-            if isinstance(usa_job, str):
-                yield caminho.name, nome_job, "jobs.uses", usa_job
-            for i, step in enumerate(job.get("steps") or []):
-                usa = step.get("uses")
-                if isinstance(usa, str):
-                    yield caminho.name, nome_job, step.get("name", f"steps[{i}]"), usa
+        for nome_job, onde, valor in _uses_de_documento(_documento(caminho)):
+            yield caminho.name, nome_job, onde, valor
 
 
 def test_ha_workflow_para_auditar():
@@ -130,8 +152,36 @@ def test_regex_de_sha_recusa_o_que_tem_de_recusar():
         "actions/checkout@" + "a" * 40 + "-extra",  # sufixo depois do sha
         "actions/checkout",                         # sem `@` nenhum
         "docker://alpine:3.19",                     # imagem por tag movel
+        # Newline FINAL: e o que um `uses: |` (bloco literal YAML) entrega, e o
+        # `$` do Python o aceitava em silencio. Travado por `\Z`; esta linha e o
+        # vermelho que prova a troca (achado do board da CK.5).
+        "actions/checkout@" + "a" * 40 + "\n",
     ]
     for valor in aceitos:
         assert _RE_SHA_FIXO.match(valor), valor
     for valor in recusados:
         assert not _RE_SHA_FIXO.match(valor), valor
+
+
+def test_a_varredura_pega_uses_de_JOB_tambem():
+    """O ramo `jobs[].uses` com documento SINTETICO.
+
+    Nenhum workflow deste repo e um `uses:` de job (workflow reutilizavel),
+    entao a varredura real nunca passa por aquela linha: apagar o ramo deixava
+    a suite inteira verde. Documento sintetico e o modo de provar o que o disco
+    nao tem (achado do board da CK.5)."""
+    doc = {
+        "jobs": {
+            "reutiliza": {"uses": "owner/repo/.github/workflows/x.yml@v1"},
+            "normal": {"steps": [{"name": "s", "uses": "actions/checkout@v4"}]},
+            "sem_steps": {"runs-on": "ubuntu-latest"},
+        }
+    }
+    achados = _uses_de_documento(doc)
+    assert ("reutiliza", "jobs.uses", "owner/repo/.github/workflows/x.yml@v1") in achados
+    assert ("normal", "s", "actions/checkout@v4") in achados
+    assert len(achados) == 2, achados  # `sem_steps` nao inventa entrada
+
+    # E os dois sao RECUSADOS pela regra. Sem esta parte o teste provaria so a
+    # COLETA, e uma coleta que nao alimenta a regra e trava que nao trava nada.
+    assert not any(_RE_SHA_FIXO.match(valor) for _, _, valor in achados)
