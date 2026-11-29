@@ -25,8 +25,10 @@
  *
  * Forma do Workers Static Assets: linha sem indentação começando em `/` abre um
  * bloco; linha indentada `Nome: valor` é cabeçalho do bloco corrente; `#` é
- * comentário. CRLF e LF valem igual (o `.gitattributes` desta casa deixa o
- * working copy em CRLF no Windows e o blob em LF).
+ * comentário. CRLF e LF valem igual: o `.gitattributes` deste repo tem UMA
+ * regra (`scripts/git-hooks/* text eol=lf`) e não normaliza este arquivo, então
+ * a terminação do working copy depende do `core.autocrlf` do clone — CRLF no
+ * Windows desta casa, LF no runner do CI. Por isso o `split` é `/\r?\n/`.
  *
  * @param {string} texto
  * @returns {Map<string, Map<string, string>>}
@@ -83,9 +85,23 @@ export function parsearCsp(valor) {
  * risco não é teórico -- um padrão que alcance o `_headers` desliga a CSP
  * INTEIRA em silêncio, porque o arquivo nunca chega ao runtime.
  *
- * Cobre o que o `.assetsignore` desta casa pode conter: âncora inicial (`/x`),
- * diretório (`x/`), `*` (não atravessa `/`), `**` (atravessa), `?`, e negação
- * (`!x`, devolvida como `{negado: true}` para quem chama decidir).
+ * Cobre: âncora inicial (`/x`), diretório (`x/`), `*` (não atravessa `/`),
+ * dois asteriscos seguidos de barra, no início ou no meio (**zero ou mais**
+ * diretórios — e é por isso que esta linha não escreve o padrão literalmente:
+ * a sequência fecharia este próprio comentário), `**` solto, `?`, e negação
+ * (`!x`, devolvida como `{negado: true}`; quem decide a lista inteira é
+ * `excluidoPor`).
+ *
+ * **Falha alto em sintaxe não modelada**, e a razão é o sentido do erro: este
+ * guard existe para provar que o `.assetsignore` NÃO alcança o `_headers`, e
+ * todo erro de parsing vira "não alcança" — isto é, **verde falso** justamente
+ * no caso em que a CSP foi desligada. Classe de caractere (`[a-z]`) e escape
+ * com barra invertida viravam literal em silêncio e devolviam "não alcança";
+ * agora levantam. Dois reviewers do board da CK.3 acharam isso por caminhos
+ * independentes, e a medição confirmou três falsos negativos
+ * (os dois padrões de duplo-asterisco e a classe `[_]headers`, todos contra
+ * `_headers` / `a/b`; os casos exatos estão no controle positivo do
+ * `csp.spec.ts`).
  *
  * @param {string} padrao
  * @param {string} caminho relativo à raiz, com `/`
@@ -96,24 +112,37 @@ export function padraoAlcanca(padrao, caminho) {
   if (!p || p.startsWith("#")) return { alcanca: false, negado: false };
   const negado = p.startsWith("!");
   if (negado) p = p.slice(1);
+  if (/[[\]\\]/.test(p)) {
+    throw new Error(
+      `padrao do .assetsignore com sintaxe que este guard nao modela ` +
+        `(classe de caractere ou escape): ${padrao}`,
+    );
+  }
   const soDiretorio = p.endsWith("/");
   if (soDiretorio) p = p.slice(0, -1);
   const ancorado = p.startsWith("/") || p.slice(0, -1).includes("/");
   if (p.startsWith("/")) p = p.slice(1);
 
-  // glob → regex, token a token: `**` atravessa `/`, `*` não, `?` é um char
-  // que não seja `/`. O resto é literal.
+  // glob → regex. `**/` é o caso que importa: no gitignore ele casa ZERO ou
+  // mais diretórios, então a `/` seguinte NÃO pode ser obrigatória.
   let re = "";
-  for (let i = 0; i < p.length; i++) {
-    if (p[i] === "*" && p[i + 1] === "*") {
+  let i = 0;
+  while (i < p.length) {
+    if (p.startsWith("**/", i)) {
+      re += "(?:.*/)?";
+      i += 3;
+    } else if (p.startsWith("**", i)) {
       re += ".*";
-      i++;
+      i += 2;
     } else if (p[i] === "*") {
       re += "[^/]*";
+      i += 1;
     } else if (p[i] === "?") {
       re += "[^/]";
+      i += 1;
     } else {
-      re += p[i].replace(/[.+^${}()|[\]\\]/g, "\\$&");
+      re += p[i].replace(/[.+^${}()|]/g, "\\$&");
+      i += 1;
     }
   }
   // Não ancorado alcança em qualquer profundidade; ancorado, só da raiz.
@@ -121,4 +150,26 @@ export function padraoAlcanca(padrao, caminho) {
   const prefixo = ancorado ? "^" : "^(?:.*/)?";
   const sufixo = soDiretorio ? "/.*$" : "(?:/.*)?$";
   return { alcanca: new RegExp(prefixo + re + sufixo).test(caminho), negado };
+}
+
+/**
+ * O `.assetsignore` exclui `caminho`? Devolve o padrão que decide, ou `null`.
+ *
+ * Avalia a lista **em ordem**, e o **último** padrão que casa decide — que é a
+ * regra do `.gitignore`, e a razão de `padraoAlcanca` devolver `negado` em vez
+ * de resolvê-lo sozinho. Filtrar `alcanca && !negado` item a item, como a
+ * primeira versão fazia, ignora o resgate: com `_*` seguido de `!_headers`, o
+ * gitignore NÃO exclui o `_headers`, e o filtro diria que exclui.
+ *
+ * @param {string[]} padroes linhas do `.assetsignore`, na ordem do arquivo
+ * @param {string} caminho
+ * @returns {string | null} o padrão que exclui, ou `null`
+ */
+export function excluidoPor(padroes, caminho) {
+  let decisao = null;
+  for (const padrao of padroes) {
+    const { alcanca, negado } = padraoAlcanca(padrao, caminho);
+    if (alcanca) decisao = negado ? null : padrao;
+  }
+  return decisao;
 }

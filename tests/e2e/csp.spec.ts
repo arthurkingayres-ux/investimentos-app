@@ -20,7 +20,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "fs";
 import path from "path";
-import { padraoAlcanca, parsearCsp, parsearHeaders } from "../_headers.mjs";
+import { excluidoPor, padraoAlcanca, parsearCsp, parsearHeaders } from "../_headers.mjs";
 
 const RAIZ = path.resolve(__dirname, "..", "..");
 
@@ -81,11 +81,10 @@ test.describe("CSP do app: o `_headers` da raiz", () => {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"));
-    const alcancam = padroes.filter((p) => {
-      const r = padraoAlcanca(p, "_headers");
-      return r.alcanca && !r.negado;
-    });
-    expect(alcancam, "padrão do .assetsignore alcança o _headers").toEqual([]);
+    // `excluidoPor`, não um filtro item a item: o `.gitignore` avalia em ORDEM
+    // e o último padrão que casa decide, então `!x` resgata `x` de uma exclusão
+    // anterior (board da CK.3, volta 2).
+    expect(excluidoPor(padroes, "_headers"), "padrão do .assetsignore que exclui o _headers").toBeNull();
   });
 
   test("controle positivo: o parser de `_headers` falha alto, nunca em silêncio", () => {
@@ -119,6 +118,41 @@ test.describe("CSP do app: o `_headers` da raiz", () => {
     expect(alcanca("package*.json", "_headers")).toBe(false);
     expect(alcanca(".git*", "_headers")).toBe(false);
     expect(padraoAlcanca("!_headers", "_headers")).toEqual({ alcanca: true, negado: true });
+  });
+
+  test("controle positivo: `**` casa ZERO ou mais diretórios", () => {
+    // Os três casos que o board da CK.3 (volta 2) mediu como falso negativo —
+    // e falso negativo aqui é VERDE FALSO: o guard diria "o .assetsignore não
+    // alcança o _headers" justamente quando ele alcança, e a CSP estaria
+    // desligada no deploy sem nenhum teste vermelho.
+    const alcanca = (p: string, c: string) => padraoAlcanca(p, c).alcanca;
+    expect(alcanca("**/_headers", "_headers"), "**/ casa zero diretórios").toBe(true);
+    expect(alcanca("**/_headers", "a/_headers"), "**/ casa um diretório").toBe(true);
+    expect(alcanca("**/_headers", "a/b/_headers"), "**/ casa dois").toBe(true);
+    expect(alcanca("a/**/b", "a/b"), "/**/  no meio casa zero").toBe(true);
+    expect(alcanca("a/**/b", "a/x/y/b"), "/**/  no meio casa dois").toBe(true);
+    expect(alcanca("**", "_headers"), "** solto alcança tudo").toBe(true);
+    // E `*` continua NÃO atravessando `/`, que é o contraste que dá sentido ao `**`.
+    expect(alcanca("*/_headers", "_headers")).toBe(false);
+  });
+
+  test("controle positivo: sintaxe não modelada LEVANTA, nunca devolve `não alcança`", () => {
+    // Classe de caractere e escape com barra invertida viravam literal em
+    // silêncio e devolviam `false` — a direção errada do erro, num guard cujo
+    // `false` é o resultado que libera o deploy.
+    expect(() => padraoAlcanca("[_]headers", "_headers"), "classe de caractere").toThrow();
+    expect(() => padraoAlcanca("_h[a-z]aders", "_headers"), "classe com faixa").toThrow();
+    expect(() => padraoAlcanca("\\_headers", "_headers"), "escape com barra").toThrow();
+  });
+
+  test("controle positivo: `excluidoPor` avalia em ordem, e `!x` resgata", () => {
+    expect(excluidoPor(["_*"], "_headers")).toBe("_*");
+    expect(excluidoPor(["_*", "!_headers"], "_headers"), "o resgate vem depois").toBeNull();
+    expect(excluidoPor(["!_headers", "_*"], "_headers"), "a exclusão vem depois").toBe("_*");
+    expect(excluidoPor(["tests", "*.md"], "_headers")).toBeNull();
+    expect(excluidoPor([], "_headers")).toBeNull();
+    // Comentário e linha vazia não decidem nada.
+    expect(excluidoPor(["# _headers", "   "], "_headers")).toBeNull();
   });
 });
 

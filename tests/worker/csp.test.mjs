@@ -107,13 +107,26 @@ test("as respostas de ERRO tambem levam: 401, 404, 405, 400 e 429", async () => 
 
 test("os SUBCAMINHOS das tres rotas (404 atras do Access) tambem levam", async () => {
   // `/olho/*`, `/reserva/*` e `/conferencia/*` estao no `run_worker_first` do
-  // wrangler.jsonc: o Worker responde 404 por eles, e esse 404 e uma resposta
-  // gerada pelo Worker -- o `_headers` nao a cobre. Hoje isso esta garantido
-  // pelo ponto unico de saida; o teste trava a garantia, nao a implementacao.
+  // wrangler.jsonc: eles NAO vao para os assets, vao para o Worker, e o que o
+  // Worker gera o `_headers` nao cobre.
+  //
+  // O contrato aqui e so `conferir`. A primeira versao deste teste tambem
+  // afirmava `status === 404`, e o board (volta 2) mostrou que isso trava a
+  // IMPLEMENTACAO: no dia em que `/olho/algo` virar rota de verdade, o teste
+  // quebraria pelo status -- pelo motivo errado -- em vez de continuar
+  // afirmando o que importa, que e a resposta levar os cabecalhos.
+  for (const caminho of ["/olho/x", "/reserva/x", "/conferencia/x"]) {
+    conferir(await pedir(caminho), caminho);
+  }
+});
+
+test("os subcaminhos vao ao Worker, nao aos assets (premissa do teste acima)", async () => {
+  // Sem isto o teste anterior poderia passar por vacuidade no dia em que o
+  // desvio para `env.ASSETS` engolisse `/olho/x`: o fake de ASSETS responde
+  // "asset" e NAO leva os cabecalhos, mas quem nao checa o corpo nao ve.
   for (const caminho of ["/olho/x", "/reserva/x", "/conferencia/x"]) {
     const r = await pedir(caminho);
-    assert.equal(r.status, 404, caminho);
-    conferir(r, `404 em ${caminho}`);
+    assert.notEqual(await r.clone().text(), "asset", `${caminho} caiu nos assets`);
   }
 });
 
