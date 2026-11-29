@@ -46,6 +46,31 @@ const CHAVE_RESERVA = "reserva";
 // 7a.BZ.3: gravada pelo job `conferencia` do reserva.yml do repo principal.
 const CHAVE_CONFERENCIA = "conferencia";
 
+// 7a.CK.3 (camada (b) da CSP): o `_headers` da raiz NAO e aplicado as respostas
+// que este Worker gera -- e as quatro rotas do `assets.run_worker_first`
+// (/comite/*, /olho, /reserva, /conferencia) sao exatamente essas. Os valores
+// abaixo sao os MESMOS do `_headers`, e tests/worker/csp.test.mjs trava a
+// identidade lendo aquele arquivo do disco, nos dois sentidos (nome a mais ou a
+// menos de qualquer um dos lados fica vermelho). Editar um sem o outro e a
+// divergencia que o teste existe para pegar.
+export const CABECALHOS_DE_SEGURANCA = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
+
+// Funcao UNICA, aplicada num unico ponto de saida (o `fetch` abaixo), nao
+// quatro copias por rota: copia divergiria, e a resposta de ERRO (401 do
+// Access, 404, 405, 400, 429) ficaria de fora de um esquema por rota.
+// `Headers.set` depois de clonar os cabecalhos originais: `content-type` e
+// `cache-control` que o `json()` ja pos sobrevivem.
+export function comCabecalhosDeSeguranca(resposta) {
+  const headers = new Headers(resposta.headers);
+  for (const [nome, valor] of Object.entries(CABECALHOS_DE_SEGURANCA)) headers.set(nome, valor);
+  return new Response(resposta.body, { status: resposta.status, statusText: resposta.statusText, headers });
+}
+
 function json(corpo, status = 200) {
   return new Response(JSON.stringify(corpo), {
     status,
@@ -178,42 +203,51 @@ async function getCifraGravada(env, chave) {
   return json({ cifra, gravada_em: cifra ? (gravada.gravada_em ?? null) : null });
 }
 
+// As rotas atras do Access, ja sem o desvio para os assets. Tudo que sai daqui
+// passa por `comCabecalhosDeSeguranca` no `fetch`.
+async function rotear(request, env, url) {
+  const acesso = await verificarAccess(request, env);
+  if (!acesso.ok) return json({ erro: "acesso negado" }, acesso.status);
+
+  if (url.pathname === "/olho") {
+    if (request.method !== "GET") return json({ erro: "metodo" }, 405);
+    return getCifraGravada(env, CHAVE_OLHO);
+  }
+  if (url.pathname === "/reserva") {
+    if (request.method !== "GET") return json({ erro: "metodo" }, 405);
+    return getCifraGravada(env, CHAVE_RESERVA);
+  }
+  if (url.pathname === "/conferencia") {
+    if (request.method !== "GET") return json({ erro: "metodo" }, 405);
+    return getCifraGravada(env, CHAVE_CONFERENCIA);
+  }
+  if (url.pathname === "/comite/pedido") {
+    if (request.method !== "POST") return json({ erro: "metodo" }, 405);
+    return postPedido(request, env);
+  }
+  if (url.pathname === "/comite/estado") {
+    if (request.method !== "GET") return json({ erro: "metodo" }, 405);
+    return getEstado(env);
+  }
+  if (url.pathname === "/comite/resposta") {
+    if (request.method !== "GET") return json({ erro: "metodo" }, 405);
+    return getCifraGravada(env, CHAVE_RESPOSTA);
+  }
+  return json({ erro: "nao encontrado" }, 404);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const ehOlho = url.pathname === "/olho" || url.pathname.startsWith("/olho/");
     const ehReserva = url.pathname === "/reserva" || url.pathname.startsWith("/reserva/");
     const ehConferencia = url.pathname === "/conferencia" || url.pathname.startsWith("/conferencia/");
+    // Asset passa intacto: o `_headers` da raiz ja o cobre, pelo runtime de
+    // Static Assets. Pospor os cabecalhos aqui tambem criaria um segundo lugar
+    // que precisaria casar com aquele arquivo.
     if (!url.pathname.startsWith("/comite/") && !ehOlho && !ehReserva && !ehConferencia) return env.ASSETS.fetch(request);
 
-    const acesso = await verificarAccess(request, env);
-    if (!acesso.ok) return json({ erro: "acesso negado" }, acesso.status);
-
-    if (url.pathname === "/olho") {
-      if (request.method !== "GET") return json({ erro: "metodo" }, 405);
-      return getCifraGravada(env, CHAVE_OLHO);
-    }
-    if (url.pathname === "/reserva") {
-      if (request.method !== "GET") return json({ erro: "metodo" }, 405);
-      return getCifraGravada(env, CHAVE_RESERVA);
-    }
-    if (url.pathname === "/conferencia") {
-      if (request.method !== "GET") return json({ erro: "metodo" }, 405);
-      return getCifraGravada(env, CHAVE_CONFERENCIA);
-    }
-    if (url.pathname === "/comite/pedido") {
-      if (request.method !== "POST") return json({ erro: "metodo" }, 405);
-      return postPedido(request, env);
-    }
-    if (url.pathname === "/comite/estado") {
-      if (request.method !== "GET") return json({ erro: "metodo" }, 405);
-      return getEstado(env);
-    }
-    if (url.pathname === "/comite/resposta") {
-      if (request.method !== "GET") return json({ erro: "metodo" }, 405);
-      return getCifraGravada(env, CHAVE_RESPOSTA);
-    }
-    return json({ erro: "nao encontrado" }, 404);
+    return comCabecalhosDeSeguranca(await rotear(request, env, url));
   },
 
   async scheduled(event, env, ctx) {
