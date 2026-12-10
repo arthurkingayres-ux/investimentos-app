@@ -2416,7 +2416,7 @@
             <h3 class="diag-subtitulo" id="cons-custo-titulo">Quanto custam os fundos</h3>
             <p class="diag-frase cons-frase" data-testid="cons-custo-frase"><template x-for="(s, i) in cons.custo.frase" :key="i"><span><template x-if="s.b"><strong x-text="s.t"></strong></template><template x-if="!s.b"><span x-text="s.t"></span></template></span></template></p>
             <p class="pol-cinza" data-testid="cons-custo-fora" x-text="cons.custo.fora"></p>
-            <p class="pol-cinza" data-testid="cons-custo-banco">Corretagem, emolumentos e o imposto retido nos proventos ainda não estão no banco; quando estiverem, entram aqui.</p>
+            <p class="pol-cinza" data-testid="cons-custo-banco">Corretagem, emolumentos e o imposto retido nos proventos não entram nesta conta.</p>
 
             <section class="diag-ler" data-testid="cons-ler" aria-labelledby="cons-ler-titulo">
               <h3 class="diag-subtitulo" id="cons-ler-titulo">Como ler esta conta</h3>
@@ -2436,7 +2436,7 @@
               <h4 class="diag-ler__sub">Como ler o seu resultado</h4>
               <p class="diag-texto">Compare as duas colunas da régua: onde "somou" passa muito de "pesou", ali está a parte que mais mexe com a carteira. No custo, compare com a política: a diferença vem de ter mais ou menos fundo do que o alvo, e de quais fundos.</p>
               <h4 class="diag-ler__sub">O que estes números não dizem</h4>
-              <p class="diag-texto">A oscilação é a do passado, com os pesos de cada mês: a carteira de hoje pode se comportar diferente. A concentração não sabe que dois ativos podem ser da mesma empresa ou do mesmo setor. E o custo ainda não inclui corretagem, emolumentos e o imposto retido.</p>
+              <p class="diag-texto">A oscilação é a do passado, com os pesos de cada mês: a carteira de hoje pode se comportar diferente. A concentração não sabe que dois ativos podem ser da mesma empresa ou do mesmo setor. E o custo não inclui corretagem, emolumentos nem o imposto retido.</p>
             </section>
 
             <details class="diag-conta">

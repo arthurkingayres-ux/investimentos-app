@@ -33,7 +33,7 @@
 // Response inteira, cabecalhos incluidos, e o `./` do aparelho instalado vinha
 // do cache -- sem bump, o documento seguiria SEM CSP ate a proxima mudanca de
 // shell. O bump forca o SW novo a re-baixar o shell JA com os cabecalhos.
-const CACHE_VERSION = "v143";
+const CACHE_VERSION = "v144";
 const CACHE_SHELL = `carteira-shell-${CACHE_VERSION}`;
 const CACHE_DADOS = `carteira-dados-${CACHE_VERSION}`;
 

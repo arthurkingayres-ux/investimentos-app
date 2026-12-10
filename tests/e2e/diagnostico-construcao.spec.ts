@@ -332,7 +332,12 @@ test.describe("7a.BT.2 — capítulo 5: o custo", () => {
       + `Outros ${await pct(outros)} da carteira também ficam fora, sem taxa registrada. `
       + `Na política, ${await pct(u.politica_peso_sem_fonte)} dos pesos-alvo também ficam fora da conta, sem taxa registrada.`);
     await expect(page.locator(`${TELA} [data-testid="cons-custo-banco"]`)).toHaveText(
-      "Corretagem, emolumentos e o imposto retido nos proventos ainda não estão no banco; quando estiverem, entram aqui.");
+      "Corretagem, emolumentos e o imposto retido nos proventos não entram nesta conta.");
+    // 7a.BV encerrada em 10/12/2026: a tela não promete mais esses números.
+    const cap = norm(await page.locator(TELA).textContent());
+    expect(cap).not.toContain("quando estiverem");
+    expect(cap).not.toContain("ainda não estão no banco");
+    expect(cap).not.toContain("ainda não inclui corretagem");
   });
 
   test("sem_fora: só a frase das ações (e a ressalva da política, que segue com FIIs no alvo)", async ({ page }) => {
@@ -376,7 +381,7 @@ test.describe("7a.BT.2 — capítulo 5: Como ler e Ver a conta", () => {
       "O primeiro é o peso médio da classe na janela; o segundo, quanto ela respondeu pelos solavancos da carteira. Uma classe que pesa pouco e soma muito é a que mais balança, ou a que balança junto com o resto. Uma classe que \"reduziu\" a oscilação costuma subir quando as outras caem.",
       "O que os fundos descontam por ano, em porcentagem da carteira inteira. Sai da ficha de cada fundo, e entra só o fundo que tem ficha registrada.",
       "Compare as duas colunas da régua: onde \"somou\" passa muito de \"pesou\", ali está a parte que mais mexe com a carteira. No custo, compare com a política: a diferença vem de ter mais ou menos fundo do que o alvo, e de quais fundos.",
-      "A oscilação é a do passado, com os pesos de cada mês: a carteira de hoje pode se comportar diferente. A concentração não sabe que dois ativos podem ser da mesma empresa ou do mesmo setor. E o custo ainda não inclui corretagem, emolumentos e o imposto retido.",
+      "A oscilação é a do passado, com os pesos de cada mês: a carteira de hoje pode se comportar diferente. A concentração não sabe que dois ativos podem ser da mesma empresa ou do mesmo setor. E o custo não inclui corretagem, emolumentos nem o imposto retido.",
     ]) expect(t).toContain(trecho);
     await expect(page.locator(`${TELA} .diag-aviso`)).toHaveText("Rentabilidade passada não garante rentabilidade futura.");
   });
