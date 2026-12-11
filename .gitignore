@@ -1,3 +1,42 @@
+# F5.1: lista BRANCA. Tudo na raiz e ignorado, e so o que se publica e liberado
+# abaixo, de forma GROSSA. A lista fina por nome e a de tests/pii/lista_branca.py
+# (guard do index, falha fechado); esta camada so impede que arquivo imprevisto
+# apareca como candidato a `git add`. Travada por tests/test_sibling_gitignore.py
+# do repo privado (quatro provas).
+/*
+!/index.html
+!/service-worker.js
+!/manifest.webmanifest
+!/package.json
+!/package-lock.json
+!/playwright.config.ts
+!/wrangler.jsonc
+!/_headers
+!/LICENSE
+!/README.md
+!/DESIGN.md
+!/PRODUCT.md
+!/CLAUDE.md
+!/.gitignore
+!/.gitattributes
+!/.assetsignore
+!/*.json.enc
+!/olho
+!/reserva
+!/conferencia
+!/.github
+# O git nao libera arquivo cujo pai esta excluido: reabre .claude, fecha o
+# conteudo, libera so a ficha publica (harness.local.json fica ignorado).
+!/.claude
+/.claude/*
+!/.claude/harness.json
+!/assets
+!/css
+!/js
+!/scripts
+!/tests
+!/worker
+
 .DS_Store
 *.log
 node_modules/
@@ -26,6 +65,9 @@ tests/fixtures/*.json
 # inventados, numeros escolhidos a mao); os testes o injetam no portfolio de
 # teste e cifram na hora com o segredo de teste.
 !tests/fixtures/retorno.sintetico.json
+# F5.1: ja rastreado (7a.BX.4) e usado por tests/e2e/olho-comum.ts; tickers
+# inventados (EMPR3, FUND11). Excecao NOMINAL, mesmo motivo acima.
+!tests/fixtures/olho.sintetico.json
 __pycache__/
 *.pyc
 
@@ -37,7 +79,12 @@ mockups/
 
 # Screenshots de captura dos testes Playwright (page.screenshot, artefatos de
 # inspeção — não versionar; regeram-se localmente). CRB 7a.S.12.
-tests/screenshots/
+tests/screenshots/*
+# F5.1: tres capturas ja rastreadas desde antes da regra; excecao NOMINAL para o
+# `.gitignore` nao contradizer o index (prova 1 do §5.3).
+!tests/screenshots/aportar-01-vazio.png
+!tests/screenshots/aportar-02-resultado-5k.png
+!tests/screenshots/aportar-03-balanceado.png
 
 # Worktrees de fase (7a.AX; follow-up da 7a.AW.2): sem isto o checkout
 # isolado aparece como untracked no main.
