@@ -1,0 +1,12 @@
+{
+  "casa": { "tronco": "main", "worktrees": ".worktrees/<sub-fase>" },
+  "fechamento": {
+    "gate": {
+      "comandos": [
+        { "nome": "worker", "cmd": "npm run test:worker" },
+        { "nome": "playwright", "cmd": "npm test" },
+        { "nome": "pii", "cmd": "python tests/pii/check_pii.py --mode audit" }
+      ]
+    }
+  }
+}
