@@ -24,6 +24,7 @@ const OBRIGATORIOS = [
   "playwright.config.ts",
   "wrangler.jsonc",
   ".git*",
+  ".claude",
   "worker",
 ];
 

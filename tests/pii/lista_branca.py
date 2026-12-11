@@ -60,6 +60,7 @@ ARQUIVOS_RAIZ = frozenset({
     "README.md",
     "DESIGN.md",
     "PRODUCT.md",
+    "CLAUDE.md",
     ".gitignore",
     ".gitattributes",
     ".assetsignore",
@@ -83,6 +84,10 @@ DIRETORIOS_SEM_EXTENSAO = frozenset({"scripts/git-hooks"})
 
 # (ii) `.github/workflows/*.yml` -- a CK.5 recommita os dois workflows.
 _RE_WORKFLOW = re.compile(r"^\.github/workflows/[A-Za-z0-9._-]+\.ya?ml$")
+
+# F5.1: caminhos com diretorio, por NOME EXATO (nunca o diretorio): a ficha
+# publica da casa. `.claude/harness.local.json` segue barrado.
+ARQUIVOS_ANINHADOS = frozenset({".claude/harness.json"})
 
 # (iii) Formas de fixture sob `tests/fixtures/`, medidas em 28/11/2026 (68
 # entradas). Uma lista que ignorasse `.sintetico.json` rejeitaria fixture
@@ -116,6 +121,10 @@ def permitido(caminho: str) -> bool:
 
     # (ii) workflows.
     if _RE_WORKFLOW.match(p):
+        return True
+
+    # (ii) ficha publica, por nome exato.
+    if p in ARQUIVOS_ANINHADOS:
         return True
 
     # (ii) diretorios em que o arquivo vale sem extensao.

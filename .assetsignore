@@ -13,6 +13,7 @@ package*.json
 playwright.config.ts
 wrangler.jsonc
 .git*
+.claude
 .wrangler
 .tmp*
 .playwright-mcp
