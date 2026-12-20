@@ -318,6 +318,26 @@ test.describe("7a.BR.2 — capítulo 2: estados (spec §6.5)", () => {
     await expect(classe(page, "fiis").locator('[data-testid="sel-divergem"]')).toHaveCount(0);
   });
 
+  // Polimento de 20/12/2026, opção C escolhida pelo Dr. Arthur: com as duas
+  // medidas em lados opostos, o ponto da régua (que segue o t) contradizia a
+  // frase (que segue a diferença composta). A régua fica, sem ponto, e o
+  // leitor de tela não diz lado; nas classes que concordam, nada muda.
+  test("sinais que discordam: a régua fica sem ponto e o aria-label não diz lado", async ({ page }) => {
+    await autenticar(page, DIVERGEM);
+    await abrir(page);
+    const svgBr = classe(page, "acoes_br").locator(".sel-regua svg");
+    await expect(svgBr).toBeVisible();
+    await expect(svgBr.locator(".sel-regua__faixa")).toBeVisible();
+    await expect(svgBr.locator(".sel-regua__ponto")).toBeHidden();
+    const aria = (await svgBr.getAttribute("aria-label"))!;
+    expect(aria).toContain("inconclusivo");
+    expect(aria).not.toMatch(/à frente|atrás/);
+    expect(aria).toContain("lados opostos");
+    const svgFii = classe(page, "fiis").locator(".sel-regua svg");
+    await expect(svgFii.locator(".sel-regua__ponto")).toBeVisible();
+    expect(await svgFii.getAttribute("aria-label")).toMatch(/à frente|atrás/);
+  });
+
   for (const [nome, corpo] of [["selecao null", NULO], ["pré-v2.36", PRE236]] as const) {
     test(`payload ${nome}: 'Confiança da seleção indisponível hoje.', sem classes nem erro`, async ({ page }) => {
       const erros = coletarErros(page);

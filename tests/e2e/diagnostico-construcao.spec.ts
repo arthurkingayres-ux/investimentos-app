@@ -601,7 +601,10 @@ test.describe("7a.BT.2 — capítulo 5: regras de forma (spec §6.5)", () => {
   });
 
   for (const tema of ["claro", "Plantão"] as const) {
-    test(`${tema}: números em strong 700 --ink sem mono; régua 'pesou' em --neutral-200 com número --gray, 'somou' em --ink 700; nada em --g-700 nem --red`, async ({ page }) => {
+    // Polimento de 20/12/2026 (decisão do Dr. Arthur): a barra 'pesou' saiu de
+    // --neutral-200 (1,2:1 no claro, 1,4:1 no Plantão, abaixo dos 3:1 da WCAG
+    // 1.4.11) para --gray (6,1:1 e 7,6:1), distinta do --ink da 'somou'.
+    test(`${tema}: números em strong 700 --ink sem mono; régua 'pesou' em --gray com número --gray, 'somou' em --ink 700; nada em --g-700 nem --red`, async ({ page }) => {
       if (tema === "Plantão") await page.addInitScript(() => localStorage.setItem("tema", "dark"));
       await autenticar(page, PRINCIPAL);
       await abrir(page);
@@ -613,7 +616,7 @@ test.describe("7a.BT.2 — capítulo 5: regras de forma (spec §6.5)", () => {
         const frases = todos('[data-testid="cons-conc-frase"], [data-testid="cons-osc-frase"], [data-testid="cons-custo-frase"]');
         return {
           tema: document.documentElement.getAttribute("data-theme"),
-          ink: cor("--ink"), gray: cor("--gray"), inkBg: fundo("--ink"), n200: fundo("--neutral-200"),
+          ink: cor("--ink"), gray: cor("--gray"), inkBg: fundo("--ink"), n200: fundo("--neutral-200"), grayBg: fundo("--gray"),
           g700: [cor("--g-700"), fundo("--g-700")], red: [cor("--red"), fundo("--red")],
           fortes: frases.flatMap((f) => Array.from(f.querySelectorAll("strong")).map((s) => ({
             c: getComputedStyle(s).color, w: getComputedStyle(s).fontWeight, f: getComputedStyle(s).fontFamily, ff: getComputedStyle(f).fontFamily,
@@ -634,7 +637,7 @@ test.describe("7a.BT.2 — capítulo 5: regras de forma (spec §6.5)", () => {
       expect(r.fortes.length).toBe(3 + 2 + 3);
       for (const s of r.fortes) { expect(s.c).toBe(r.ink); expect(s.w).toBe("700"); expect(s.f).toBe(s.ff); }
       expect(r.barrasPesou.length).toBe(4);
-      for (const b of r.barrasPesou) expect(b).toBe(r.n200);
+      for (const b of r.barrasPesou) expect(b).toBe(r.grayBg);
       for (const b of r.barrasSomou) expect(b).toBe(r.inkBg);
       for (const c of r.valPesou) expect(c).toBe(r.gray);
       for (const [c, w] of r.valSomou) { expect(c).toBe(r.ink); expect(w).toBe("700"); }

@@ -545,5 +545,38 @@ test.describe("7a.BQ.2 — regras de forma (spec §6.4)", () => {
       expect(ler!.cores).toEqual([await corDoToken(page, "--ink")]);
       expect(ler!.dfnPeso).toEqual(["600"]);
     });
+
+    // Polimento de 20/12/2026: os números da frase de abertura saíam em
+    // --g-900, que no Plantão é a cor do ganho (até a oscilação). Os outros
+    // capítulos já usam --ink desde a critique da 7a.BR.2.
+    test(`${tema}: números da frase de abertura em --ink`, async ({ page }) => {
+      if (tema === "Plantão") await page.addInitScript(() => localStorage.setItem("tema", "dark"));
+      await autenticar(page);
+      await abrir(page);
+      const cores = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".tela-diagnostico .diag-mono")).map((e) => getComputedStyle(e).color));
+      expect(cores.length).toBeGreaterThan(0);
+      const ink = await corDoToken(page, "--ink");
+      for (const c of cores) expect(c).toBe(ink);
+    });
   }
+
+  // Polimento de 20/12/2026: os toggles compartilhados (.escopo-toggle e
+  // .moeda-toggle) caíam na fonte padrão do <button> (Arial), não na do app.
+  test("botões de escopo e de moeda herdam a fonte do texto (font: inherit), sem mudar tamanho nem peso", async ({ page }) => {
+    await autenticar(page);
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const corpo = getComputedStyle(document.body).fontFamily;
+      const bs = Array.from(document.querySelectorAll(".tela-diagnostico .escopo-toggle button, .tela-diagnostico .moeda-toggle button")) as HTMLElement[];
+      return { corpo, bs: bs.map((b) => ({ m: b.closest(".moeda-toggle") ? "moeda" : "escopo", f: getComputedStyle(b).fontFamily, s: getComputedStyle(b).fontSize, w: getComputedStyle(b).fontWeight })) };
+    });
+    expect(r.bs.filter((b) => b.m === "escopo").length).toBeGreaterThan(0);
+    expect(r.bs.filter((b) => b.m === "moeda").length).toBeGreaterThan(0);
+    for (const b of r.bs) {
+      expect(b.f).toBe(r.corpo);
+      expect(b.s).toBe(b.m === "moeda" ? "13px" : "14px");
+      expect(["500", "600", "700"]).toContain(b.w);
+    }
+  });
 });

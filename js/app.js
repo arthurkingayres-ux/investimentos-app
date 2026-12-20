@@ -3830,9 +3830,15 @@ document.addEventListener("alpine:init", () => {
       if (j.indisponivel !== null) return { ...base, motivo: selMotivoTexto(j.indisponivel) };
       const [rotulo, texto] = selGrau(j);
       // Curto: a frase dos números fica e a régua some (spec §6.5).
+      // Sinais que discordam (20/12/2026, opção C do Dr. Arthur): o ponto segue o t e a
+      // frase segue a diferença composta; em lados opostos, a régua fica sem ponto e o
+      // aria-label não diz lado.
       const regua = j.grau === "curto" || j.t === null ? null : {
         x: selReguaX(j.t),
-        aria: `Régua da confiança: ${rotulo.replace(/[.:]$/, "").toLowerCase()}, ${selLado(j.t, indice)}.`,
+        ponto: !j.sinais_divergem,
+        aria: j.sinais_divergem
+          ? `Régua da confiança: ${rotulo.replace(/[.:]$/, "").toLowerCase()}, sem ponto: as duas medidas apontam para lados opostos.`
+          : `Régua da confiança: ${rotulo.replace(/[.:]$/, "").toLowerCase()}, ${selLado(j.t, indice)}.`,
       };
       return {
         ...base,

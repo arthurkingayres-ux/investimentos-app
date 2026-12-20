@@ -1337,6 +1337,7 @@ footer.rodape code {
   border: 1px solid var(--neutral-200);
   background: var(--surface);
   border-radius: 12px;
+  font: inherit; /* 20/12/2026: sem isto o <button> caía em Arial; tamanho e peso vêm abaixo */
   font-size: 0.875rem;
   cursor: pointer;
   color: var(--ink);
@@ -1373,6 +1374,7 @@ footer.rodape code {
   border: 1px solid var(--neutral-200);
   background: var(--surface);
   border-radius: 10px;
+  font: inherit; /* 20/12/2026: idem .escopo-toggle button */
   font-size: 0.8125rem;
   cursor: pointer;
   color: var(--ink);
@@ -5316,7 +5318,7 @@ body:has(.tab-bar) main {
 .diag-sem-janela { margin: 1.25rem 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink); }
 
 .diag-frase { margin: 1.25rem 0 0; font-size: 1.0625rem; line-height: 1.45; font-weight: 500; color: var(--ink); max-width: 40ch; }
-.diag-mono { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--g-900); }
+.diag-mono { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); } /* 20/12/2026: --g-900 é a cor do ganho no Plantão */
 .diag-ate { margin: 6px 0 0; font-size: 0.8125rem; color: var(--gray); font-variant-numeric: tabular-nums; }
 
 .diag-pares { margin: 1.375rem 0 0; padding: 0; }
@@ -5613,7 +5615,7 @@ body:has(.tab-bar) main {
 .cons-trilho-linha { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .cons-trilho { position: relative; flex: 1 1 auto; min-width: 0; height: 6px; overflow: hidden; }
 .cons-barra { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
-.cons-barra--pesou { background: var(--neutral-200); }
+.cons-barra--pesou { background: var(--gray); } /* 20/12/2026: --neutral-200 dava 1,2:1 (claro) e 1,4:1 (Plantão), abaixo dos 3:1 da WCAG 1.4.11 */
 .cons-barra--somou { background: var(--ink); }
 .cons-valor { flex: 0 0 7.75rem; font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cons-valor--pesou { color: var(--gray); }

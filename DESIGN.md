@@ -356,7 +356,10 @@ ativo · `.kpi-scroll-fade`, a dica de que a faixa de KPIs rola.
 **Ensaios** — `.diag-ensaio` e família (`.diag-frase`, `.diag-mono`,
 `.diag-janela`, `.diag-grafico`, `.diag-conta`, `.diag-indice__*`) nos cinco
 capítulos do diagnóstico, com réguas (`.sel-regua`, `.cons-regua`) e cascata
-(`.pol-cascata`) · `.proj-*` na projeção (`.proj-cap`, `.proj-faixas`,
+(`.pol-cascata`). Os números das frases saem em `--ink`, nunca na cor do ganho;
+a barra "pesou" da `.cons-regua` é `--gray` (contraste de 3:1 nos dois temas) e
+a "somou", `--ink`; a `.sel-regua` fica sem ponto quando as duas medidas
+apontam para lados opostos · `.proj-*` na projeção (`.proj-cap`, `.proj-faixas`,
 `.proj-decomp`, `.proj-ponteiro`, `.proj-tabela`, `.proj-conta`) · `.renda-*` na
 renda da carteira (`.renda-tabela`, `.renda-grafico`, `.renda-origem`,
 `.renda-pisos`). Os gráficos desses três são SVG inline com
