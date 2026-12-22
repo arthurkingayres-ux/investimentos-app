@@ -69,6 +69,7 @@ test.describe("7a.CT.1 — aba Tese", () => {
   test("selo 'pede revisão': ausente com plantada_em, presente sem ele", async ({ page }) => {
     const disparo = (x: any) => { x.timeline = [{ data: "2026-12-30", veredito: "tese_sob_ameaca", leitura: "x", fontes: [], confronto_tese: { estado: "disparado" } }]; };
     await abrirOlho(page, { dossies: { HGLG11: dossiePlantado("HGLG11", disparo) }, hash: "#/dossie/HGLG11" });
+    await expect(page.locator(".tela-dossie .dossie-visao__lista li")).toHaveCount(3);
     await expect(page.locator(".dossie-pede-revisao")).toHaveCount(0);
   });
 
@@ -113,5 +114,81 @@ test.describe("7a.CT.1 — Posição e Olho", () => {
     await expect(page.locator(".tela-dossie .dossie-erro button")).toBeVisible();
     await page.evaluate(() => (location.hash = "#ativo/HGLG11"));
     await expect(page.locator(".tela-ativo .ticker-hero")).toContainText("HGLG11");
+  });
+});
+
+test.describe("7a.CT.1 — cabeçalho da Posição", () => {
+  const linha = (page: Page) => page.locator(".tela-ativo").getByTestId("ativo-linha");
+  const mexer = (page: Page, f: (d: any) => void) =>
+    page.evaluate((src) => {
+      const d = (window as any).Alpine.$data(document.querySelector("[x-data]"));
+      new Function("d", `(${src})(d)`)(d);
+    }, f.toString());
+
+  test("ganho %, XIRR e peso vindo da política", async ({ page }) => {
+    await abrirOlho(page, { hash: "#ativo/HGLG11" });
+    await expect(linha(page)).toBeVisible();
+    await mexer(page, (d) => {
+      d.json.politica = { categorias: [{ buckets: [{ ativos: [{ ticker: "HGLG11", peso_atual: 0.1234 }] }] }] };
+    });
+    await expect(linha(page)).toHaveText(/Ganho \+15,4%\s*XIRR 9,2% a\.a\.\s*12,3% da carteira/);
+  });
+
+  test("fora da política, o peso é o valor sobre a soma das posições", async ({ page }) => {
+    await abrirOlho(page, { hash: "#ativo/HGLG11" });
+    await expect(linha(page)).toBeVisible();
+    await mexer(page, (d) => {
+      const p = d.json.posicoes.find((x: any) => x.ticker === "HGLG11");
+      d.json.politica = { categorias: [] };
+      d.json.posicoes = [{ ...p, valor_mercado_brl: 300 }, { ...p, ticker: "OUTR3", valor_mercado_brl: 700 }];
+    });
+    await expect(linha(page)).toContainText("30,0% da carteira");
+  });
+
+  test("sem XIRR e com total zero, travessão e nenhum NaN", async ({ page }) => {
+    await abrirOlho(page, { hash: "#ativo/HGLG11" });
+    await expect(linha(page)).toBeVisible();
+    await mexer(page, (d) => {
+      const p = d.json.posicoes.find((x: any) => x.ticker === "HGLG11");
+      d.json.politica = { categorias: [] };
+      d.json.posicoes = [{ ...p, valor_mercado_brl: 0, xirr_aa: null }];
+    });
+    await expect(linha(page)).toHaveText(/XIRR —\s*— da carteira/);
+    await expect(linha(page)).not.toContainText("NaN");
+  });
+});
+
+test.describe("7a.CT.1 — correções da banca", () => {
+  test("resposta atrasada de outro ativo não sobrescreve o atual", async ({ page }) => {
+    await abrirOlho(page, { dossies: plantado(), hash: "#/dossie/HGLG11" });
+    await expect(page.locator(".tela-dossie .dossie-visao__lista li")).toHaveCount(3);
+    let soltar!: () => void;
+    const trava = new Promise<void>((ok) => (soltar = ok));
+    await page.route("**/d_olho_empr3.json.enc", async (r) => { await trava; await r.fallback(); });
+    const pedido = page.waitForRequest("**/d_olho_empr3.json.enc");
+    await page.evaluate(() => (location.hash = "#/dossie/EMPR3"));
+    await pedido;
+    await page.evaluate(() => (location.hash = "#/dossie/HGLG11"));
+    const resposta = page.waitForResponse("**/d_olho_empr3.json.enc");
+    soltar();
+    await (await resposta).finished();
+    await page.waitForTimeout(300); // tempo da decifra da resposta atrasada
+    await expect(page.locator(".tela-dossie .dossie-visao__lista li")).toHaveCount(3);
+    await expect(page.locator(".tela-dossie")).not.toContainText("Margem abaixo de 20%");
+  });
+
+  test("resumo do ano mostra o ano, nunca o objeto do período", async ({ page }) => {
+    await abrirOlho(page, { dossies: plantado(), hash: "#/dossie/HGLG11" });
+    await expect(page.getByTestId("dossie-resumos").locator(".dossie-adendos__meta"))
+      .toHaveText(["2026", "2025"]);
+  });
+
+  test("vigiado sem alerta: 'Nenhum alerta em aberto.'", async ({ page }) => {
+    await abrirOlho(page, { hash: "#/ativo/EMPR3/olho" });
+    await expect(page.getByTestId("dossie-vigilia-rodape")).toBeVisible();
+    await page.evaluate(() => {
+      (window as any).Alpine.$data(document.querySelector("[x-data]")).olho.alertas = [];
+    });
+    await expect(page.getByTestId("dossie-vigilia-sem-alerta")).toHaveText("Nenhum alerta em aberto.");
   });
 });

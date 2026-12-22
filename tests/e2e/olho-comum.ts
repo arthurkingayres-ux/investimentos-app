@@ -74,8 +74,8 @@ export function dossiePlantado(ticker: string, mudar?: (d: any) => void): any {
     confronto_em: "2027-06-21",
     adendos: [{ data: "2026-12-21", metade: "tecnica", texto: "Adendo sintético de exemplo." }],
     resumos_anuais: [
-      { ano: 2025, periodo: "2025", estado: "ok", texto: "Resumo sintético de 2025.", entradas: 1 },
-      { ano: 2026, periodo: "2026", estado: "ok", texto: "Resumo sintético de 2026.", entradas: 2 },
+      { ano: 2025, periodo: { de: "2025-01-01", ate: "2025-12-31" }, estado: "com_fato", texto: "Resumo sintético de 2025.", entradas: ["2025-03-01"] },
+      { ano: 2026, periodo: { de: "2026-12-21", ate: "2026-12-31" }, estado: "sem_fato_novo", texto: "Resumo sintético de 2026.", entradas: ["2026-12-21"] },
     ],
     selo: "sintetico",
   };

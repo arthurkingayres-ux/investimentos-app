@@ -832,8 +832,15 @@
                 <span class="flag" aria-hidden="true" x-text="bandeiraDaPosicao(posicaoAtual)"></span>
                 <span x-text="posicaoAtual.ticker"></span>
               </h2>
-              <p class="ticker-classe" x-text="posicaoAtual.classe"></p>
+              <p class="ticker-classe"
+                 x-text="[((dossieIndice || []).find((d) => d.ticker === posicaoAtual.ticker) || {}).nome, posicaoAtual.classe]
+                   .filter((v, i) => v && (i > 0 || v !== posicaoAtual.ticker)).join(' · ')"></p>
               <p class="ticker-vm-grande" x-text="formatBrl(posicaoAtual.valor_mercado_brl)"></p>
+              <p class="ticker-linha" data-testid="ativo-linha">
+                <span>Ganho <b x-text="formatPct(posicaoAtual.ganho_perda_pct, 1)"></b></span>
+                <span>XIRR <b x-text="posicaoAtual.xirr_aa == null ? '—' : formatPctSemSinal(posicaoAtual.xirr_aa, 1) + ' a.a.'"></b></span>
+                <span><b x-text="formatPctSemSinal(pesoNaCarteira, 1)"></b> da carteira</span>
+              </p>
             </div>
 
             <div class="kpi-grid">
@@ -3473,12 +3480,14 @@
                 x-text="'Tese revisada em ' + formatDataIso(dossieAtual.tese?.revisada_em)"></p>
               <!-- Selo DERIVADO (7a.AD.2): só em tese SEM plantio (§5.3). Forma +
                    texto, nunca cor sozinha. -->
-              <p class="dossie-pede-revisao" x-show="dossiePedeRevisao" x-cloak>
-                <span aria-hidden="true">⟳</span>
-                <span>esta tese pede revisão</span>
-              </p>
+              <template x-if="dossiePedeRevisao">
+                <p class="dossie-pede-revisao">
+                  <span aria-hidden="true">⟳</span>
+                  <span>esta tese pede revisão</span>
+                </p>
+              </template>
               <template x-if="dossieAdendos.length">
-                <details class="dossie-recolhido" data-testid="dossie-adendos">
+                <details class="dossie-recolhido" data-testid="dossie-adendos" x-effect="if (rota !== 'dossie') $el.open = false">
                   <summary>Adendos</summary>
                   <ul class="dossie-adendos">
                     <template x-for="(a, i) in dossieAdendos" :key="i">
@@ -3491,12 +3500,12 @@
                 </details>
               </template>
               <template x-if="dossieResumosAnuais.length">
-                <details class="dossie-recolhido" data-testid="dossie-resumos">
+                <details class="dossie-recolhido" data-testid="dossie-resumos" x-effect="if (rota !== 'dossie') $el.open = false">
                   <summary>Resumo do ano</summary>
                   <ul class="dossie-adendos">
                     <template x-for="r in dossieResumosAnuais" :key="r.ano">
                       <li>
-                        <p class="dossie-adendos__meta" x-text="r.periodo || r.ano"></p>
+                        <p class="dossie-adendos__meta" x-text="r.ano"></p>
                         <p x-text="r.texto"></p>
                       </li>
                     </template>
@@ -3567,6 +3576,9 @@
                     </template>
                     <template x-if="olhoFonteForaDe(dossieAtual.ticker)">
                       <p class="olho-aviso" x-text="olhoFonteForaDe(dossieAtual.ticker)"></p>
+                    </template>
+                    <template x-if="!olhoAlertasDe(dossieAtual.ticker).length">
+                      <p class="dossie-vigilia__nota" data-testid="dossie-vigilia-sem-alerta">Nenhum alerta em aberto.</p>
                     </template>
                     <template x-if="olhoAlertasDe(dossieAtual.ticker).length">
                       <ol class="olho-lista">

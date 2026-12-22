@@ -3260,6 +3260,21 @@ document.addEventListener("alpine:init", () => {
       );
     },
 
+    // 7a.CT.1 (spec §5.2): peso do ativo na carteira. Na política, o
+    // `peso_atual` publicado; fora dela, valor sobre a soma das posições.
+    get pesoNaCarteira() {
+      const p = this.posicaoAtual;
+      if (!p) return null;
+      for (const c of (this.json.politica && this.json.politica.categorias) || []) {
+        for (const b of c.buckets || []) {
+          const a = (b.ativos || []).find((x) => x.ticker === p.ticker);
+          if (a && typeof a.peso_atual === "number") return a.peso_atual;
+        }
+      }
+      const total = this.json.posicoes.reduce((s, x) => s + (x.valor_mercado_brl || 0), 0);
+      return total > 0 ? (p.valor_mercado_brl || 0) / total : null;
+    },
+
     // 7a.Q.3: carrega o índice de relatórios mensais (payload cifrado separado).
     // 7a.U Task 6 (CRB round 2): chamadas concorrentes compartilham a promise
     // em voo — mesmo padrão de `carregarIndiceDossies()` (guarda síncrona
@@ -4091,7 +4106,15 @@ document.addEventListener("alpine:init", () => {
     // por último) — e o finally da requisição alheia apagava o spinner
     // (`dossieCarregando`) da vigente.
     async carregarDossie(ticker) {
-      if (this.dossieCarregado === ticker && this.dossieAtual) return; // já carregado
+      if (this.dossieCarregado === ticker && this.dossieAtual) { // já carregado
+        // 7a.CT.1: voltar a um dossiê já carregado invalida a requisição de
+        // outro ticker ainda em voo, senão ela escreveria por cima deste.
+        this._dossiePromise = null;
+        this._dossiePromiseTicker = null;
+        this.dossieCarregando = false;
+        this.dossieErro = "";
+        return;
+      }
       if (this._dossiePromise && this._dossiePromiseTicker === ticker) {
         return this._dossiePromise; // mesma chave em voo — compartilha
       }

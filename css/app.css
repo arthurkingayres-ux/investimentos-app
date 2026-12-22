@@ -1846,6 +1846,20 @@ footer.rodape code {
   font-size: 0.8125rem;
 }
 
+.ticker-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  color: var(--gray);
+  font-size: 0.8125rem;
+}
+
+.ticker-linha b {
+  font-family: var(--mono);
+  color: var(--g-700);
+}
+
 .ticker-vm-grande {
   font-family: var(--mono);
   font-size: var(--num-xl);
@@ -5215,11 +5229,12 @@ body:has(.tab-bar) main {
   font-size: var(--num-sm); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere;
 }
 .dossie-plantio, .dossie-visao-vazia { margin: 0; font-size: var(--num-xs); color: var(--faint); }
-.dossie-recolhido { border-top: 1px solid var(--g-200, currentColor); padding-top: 8px; }
+.dossie-recolhido { border-top: 1px solid var(--neutral-200); padding-top: 8px; }
 .dossie-recolhido > summary {
-  min-height: 44px; display: flex; align-items: center; cursor: pointer;
+  display: list-item; padding: 12px 0; line-height: 20px; cursor: pointer;
   font-size: var(--num-sm); font-weight: 700; color: var(--g-900);
 }
+.tela-ativo .dossie-retorno { margin-top: 24px; }
 .dossie-adendos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
 .dossie-adendos li p { margin: 0; font-size: var(--num-sm); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
 .dossie-adendos li p.dossie-adendos__meta { font-size: var(--num-xs); color: var(--faint); }
