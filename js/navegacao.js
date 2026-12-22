@@ -73,7 +73,7 @@
   }
 
   // Rotas do contexto do ativo (§5.5 item 2, §5.9): Posição, Dossiê, Retorno.
-  const CONTEXTO_DO_ATIVO = ["ativo", "dossie", "dossie-retorno"];
+  const CONTEXTO_DO_ATIVO = ["ativo", "dossie", "ativo-olho"];
   function ehContextoDoAtivo(rota) {
     return CONTEXTO_DO_ATIVO.includes(rota);
   }
@@ -97,35 +97,24 @@
       // Ticker do contexto do ativo na rota corrente; "" fora dele.
       _tickerDoContexto() {
         if (this.rota === "ativo") return this.tickerAtual || "";
-        if (this.rota === "dossie" || this.rota === "dossie-retorno") return this.dossieTicker || "";
+        if (this.rota === "dossie" || this.rota === "ativo-olho") return this.dossieTicker || "";
         return "";
       },
 
-      // §5.9: o segmento Retorno esperado aparece quando o bloco de retorno
-      // seria renderizado. Medido em 18/11/2026: o predicado externo do bloco
-      // (`section.dossie-retorno`) era o do corpo do dossiê, sem condição
-      // própria; o estado "ausente" mostra "Retorno esperado indisponível
-      // hoje." e "sem_faixa" mostra o motivo.
-      // Relação entre os dois: a faixa decide ANTES de abrir o dossiê, então
-      // usa o que se sabe do índice (`temDossie(t)`); a tela do retorno
-      // renderiza o bloco quando o corpo do dossiê renderizaria (dossieAtual
-      // carregado, sem erro, sem carga em voo; index.html) e, até lá, mostra
-      // os mesmos estados de carga, erro e vazio da tela do Dossiê. Com o
-      // dossiê do índice carregando bem, os dois coincidem. Consequência hoje:
-      // a faixa tem três segmentos ou nenhum.
-      retornoNaFaixa(ticker) {
-        return this.temDossie(ticker);
-      },
-
-      // §5.9: segmentos do contexto do ativo, na ordem. Posição sempre; Dossiê
-      // se há dossiê; Retorno esperado pelo predicado acima. Um segmento só
-      // (sem dossiê) = a faixa não é renderizada (o index.html testa > 1).
+      // 7a.CT.1 (spec §5.1): segmentos do contexto do ativo, na ordem. Posição
+      // sempre; Tese se há dossiê; Olho se há dossiê E a vigília tem o que
+      // dizer do ativo (`olhoMostraVigilia` sozinho vale também para ativo
+      // fora da vigília, e daria aba Olho a quem não tem dossiê). Um segmento
+      // só = a faixa não é renderizada (o index.html testa > 1). O Retorno
+      // esperado deixou de ser segmento: mora na Posição.
       segmentosDoAtivo(ticker) {
         if (!ticker) return [];
         const segs = [{ rota: "ativo", rotulo: "Posição", hash: "#ativo/" + ticker }];
-        if (this.temDossie(ticker)) segs.push({ rota: "dossie", rotulo: "Dossiê", hash: "#/dossie/" + ticker });
-        if (this.retornoNaFaixa(ticker)) {
-          segs.push({ rota: "dossie-retorno", rotulo: "Retorno esperado", hash: "#/dossie/" + ticker + "/retorno" });
+        if (this.temDossie(ticker)) {
+          segs.push({ rota: "dossie", rotulo: "Tese", hash: "#/dossie/" + ticker });
+          if (this.olhoMostraVigilia(ticker)) {
+            segs.push({ rota: "ativo-olho", rotulo: "Olho", hash: "#/ativo/" + ticker + "/olho" });
+          }
         }
         return segs;
       },

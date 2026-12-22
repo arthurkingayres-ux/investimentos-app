@@ -13,6 +13,7 @@ const PORTFOLIO = F("portfolio.test.json.enc");
 const IDX_REL = F("relatorios_index.test.json.enc");
 const IDX_DOSSIES_CLARO = decifrar(F("dossies_index.test.json.enc"));
 const SMAL11 = F("dossie_SMAL11.test.json.enc");
+const MAPA: Record<string, string> = JSON.parse(F("dossies_map.test.json"));
 
 function isoDiasAtras(n: number): string {
   const d = new Date();
@@ -56,6 +57,32 @@ function dossie(ticker: string, categoria: string): any {
   };
 }
 
+// 7a.CT.1: dossiê sintético com a tese plantada (visão, plantio, confronto,
+// adendo e resumo do ano). Texto inventado; o repo é público.
+export function dossiePlantado(ticker: string, mudar?: (d: any) => void): any {
+  const d = dossie(ticker, "FII");
+  d.tese = {
+    resumo: "Leitura técnica sintética de exemplo.",
+    quebra_se: "Vacância acima de 15% por dois trimestres seguidos.",
+    revisada_em: null,
+    visao: [
+      { n: 2, texto: "Segunda premissa sintética." },
+      { n: 1, texto: "Primeira premissa sintética." },
+      { n: 3, texto: "Terceira premissa sintética." },
+    ],
+    plantada_em: "2026-12-21",
+    confronto_em: "2027-06-21",
+    adendos: [{ data: "2026-12-21", metade: "tecnica", texto: "Adendo sintético de exemplo." }],
+    resumos_anuais: [
+      { ano: 2025, periodo: "2025", estado: "ok", texto: "Resumo sintético de 2025.", entradas: 1 },
+      { ano: 2026, periodo: "2026", estado: "ok", texto: "Resumo sintético de 2026.", entradas: 2 },
+    ],
+    selo: "sintetico",
+  };
+  if (mudar) mudar(d);
+  return d;
+}
+
 const SINTETICOS: Record<string, any> = {
   "d_olho_empr3.json.enc": dossie("EMPR3", "Ação BR"),
   "d_olho_fund11.json.enc": dossie("FUND11", "FII"),
@@ -70,6 +97,7 @@ export type AbrirOlho = {
   hash?: string;
   erros?: string[];
   pedidos?: string[]; // recebe a URL de cada GET /olho
+  dossies?: Record<string, any>; // ticker -> dossiê em claro que substitui o da fixture
 };
 
 export async function abrirOlho(page: Page, o: AbrirOlho = {}) {
@@ -85,6 +113,13 @@ export async function abrirOlho(page: Page, o: AbrirOlho = {}) {
   const cifrados: Record<string, string> = {};
   await page.route("**/d_*.json.enc", (r) => {
     const nome = r.request().url().split("/").pop()!.split("?")[0];
+    const tk = MAPA[nome];
+    if (tk && o.dossies?.[tk]) {
+      return r.fulfill({ status: 200, body: cifrar(JSON.stringify(o.dossies[tk])), contentType: "text/plain" });
+    }
+    if (SINTETICOS[nome] && o.dossies?.[SINTETICOS[nome].ticker]) {
+      return r.fulfill({ status: 200, body: cifrar(JSON.stringify(o.dossies[SINTETICOS[nome].ticker])), contentType: 'text/plain' });
+    }
     if (SINTETICOS[nome]) {
       cifrados[nome] ??= cifrar(JSON.stringify(SINTETICOS[nome]));
       return r.fulfill({ status: 200, body: cifrados[nome], contentType: "text/plain" });

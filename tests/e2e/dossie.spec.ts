@@ -74,6 +74,15 @@ async function abrirDossie(page: Page, ticker: string) {
   await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible();
 }
 
+
+// 7a.CT.1: arco, frescor, linha do tempo e vigília moram na aba Olho
+// (#/ativo/<t>/olho); a aba Tese (#/dossie/<t>) guarda cabeçalho e tese.
+async function abrirAba(page: Page, ticker: string) {
+  await page.goto("/#/ativo/" + ticker + "/olho");
+  await expect(page.locator(".tela-ativo-olho")).toBeVisible();
+  await expect(page.locator(".tela-ativo-olho .dossie-corpo")).toBeVisible();
+}
+
 test.describe("7a.R.3.b Task 2 — rota, carga e estados", () => {
   test("deep-link #/dossie/HGLG11 abre a tela do dossiê", async ({ page }) => {
     await autenticar(page);
@@ -81,10 +90,10 @@ test.describe("7a.R.3.b Task 2 — rota, carga e estados", () => {
     // 7a.CC.3 (§5.9): o breadcrumb mostra o ticker, como a Posição; o nome do
     // segmento está na faixa do ativo e, para leitor de tela, no h1.
     const h1 = page.locator(".tela-dossie .breadcrumb h1.eyebrow");
-    await expect(h1).toHaveText("Dossiê de HGLG11");
-    await expect(h1.locator(".sr-only")).toHaveText("Dossiê de");
-    await expect(page.getByRole("heading", { level: 1, name: "Dossiê de HGLG11" })).toBeVisible();
-    await expect(page.locator(".tela-dossie nav.faixa-ativo [aria-current='page']")).toHaveText("Dossiê");
+    await expect(h1).toHaveText("Tese de HGLG11");
+    await expect(h1.locator(".sr-only")).toHaveText("Tese de");
+    await expect(page.getByRole("heading", { level: 1, name: "Tese de HGLG11" })).toBeVisible();
+    await expect(page.locator(".tela-dossie nav.faixa-ativo [aria-current='page']")).toHaveText("Tese");
   });
 
   test("o grupo anterior é preservado (push alcançado de vários grupos)", async ({ page }) => {
@@ -174,35 +183,35 @@ test.describe("7a.R.3.b Task 3 — cabeçalho, arco, frescor e tese", () => {
 
   test("mini-mapa: um glifo por entrada, na ordem cronológica, com par sr-only", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
+    await abrirAba(page, "HGLG11");
     // Um glifo por ENTRADA (4), mas o rótulo do ano só na primeira ocorrência
     // de cada ano — 12 dos 39 dossiês reais têm mais de uma entrada por ano
     // (KNRI11 tem três em 2026) e "2026 2026 2026" gagueja.
-    await expect(page.locator(".tela-dossie .dossie-arco__marca")).toHaveCount(4);
-    expect(await page.locator(".tela-dossie .dossie-arco__ano").allTextContents())
+    await expect(page.locator(".tela-ativo-olho .dossie-arco__marca")).toHaveCount(4);
+    expect(await page.locator(".tela-ativo-olho .dossie-arco__ano").allTextContents())
       .toEqual(["2024", "2025", "2026", ""]);
-    expect(await page.locator(".tela-dossie .dossie-arco__marca").allTextContents())
+    expect(await page.locator(".tela-ativo-olho .dossie-arco__marca").allTextContents())
       .toEqual(["●", "●", "◐", "▽"]);
     // Forma + texto, nunca cor sozinha: os glifos são aria-hidden e o par
     // .sr-only carrega a leitura.
-    await expect(page.locator(".tela-dossie .dossie-arco__linha"))
+    await expect(page.locator(".tela-ativo-olho .dossie-arco__linha"))
       .toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator(".tela-dossie .dossie-arco .sr-only"))
+    await expect(page.locator(".tela-ativo-olho .dossie-arco .sr-only"))
       .toHaveText(/2024 tese intacta, 2025 tese intacta, 2026 sob pressão/);
   });
 
   test("frescor: dossiê com ultima_verificacao_leve null mostra só a última leitura", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
-    const t = await page.locator(".tela-dossie .dossie-frescor").textContent();
+    await abrirAba(page, "HGLG11");
+    const t = await page.locator(".tela-ativo-olho .dossie-frescor").textContent();
     expect(t).toContain("última leitura em 15/07/2026");
     expect(t).not.toContain("verificação leve");
   });
 
   test("frescor: cláusula de verificação leve é aditiva quando existe", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "SMAL11");
-    await expect(page.locator(".tela-dossie .dossie-frescor"))
+    await abrirAba(page, "SMAL11");
+    await expect(page.locator(".tela-ativo-olho .dossie-frescor"))
       .toHaveText("última leitura em 31/12/2025 · verificação leve em 15/06/2026");
   });
 
@@ -211,19 +220,18 @@ test.describe("7a.R.3.b Task 3 — cabeçalho, arco, frescor e tese", () => {
     await abrirDossie(page, "HGLG11");
     await expect(page.locator(".tela-dossie .dossie-grifo")).toContainText("quebra se");
     await expect(page.locator(".tela-dossie .dossie-revisada")).toHaveText(/27\/06\/2026/);
-    // Ordem no DOM: cabeçalho → arco → frescor → tese.
-    const ordem = await page.locator(
-      ".tela-dossie .dossie-cabecalho, .tela-dossie .dossie-arco, " +
-      ".tela-dossie .dossie-frescor, .tela-dossie .dossie-tese",
-    ).evaluateAll((els) => els.map((e) => e.className.split(" ")[0]));
-    expect(ordem).toEqual(["dossie-cabecalho", "dossie-arco", "dossie-frescor", "dossie-tese"]);
+    // 7a.CT.1: arco e frescor foram à aba Olho; a Tese guarda cabeçalho → tese.
+    const ordem = await page.locator(".tela-dossie .dossie-cabecalho, .tela-dossie .dossie-tese")
+      .evaluateAll((els) => els.map((e) => e.className.split(" ")[0]));
+    expect(ordem).toEqual(["dossie-cabecalho", "dossie-tese"]);
   });
 
   test("dossiê esqueleto: sem arco, sem frescor, sem grifo — tese ainda renderiza", async ({ page }) => {
     await autenticar(page);
+    await abrirAba(page, "ITSA4");
+    await expect(page.locator(".tela-ativo-olho .dossie-arco")).toBeHidden();
+    await expect(page.locator(".tela-ativo-olho .dossie-frescor")).toBeHidden();
     await abrirDossie(page, "ITSA4");
-    await expect(page.locator(".tela-dossie .dossie-arco")).toBeHidden();
-    await expect(page.locator(".tela-dossie .dossie-frescor")).toBeHidden();
     await expect(page.locator(".tela-dossie .grifo")).toHaveCount(0);
     await expect(page.locator(".tela-dossie .dossie-tese .rel-prosa")).toBeVisible();
   });
@@ -232,42 +240,42 @@ test.describe("7a.R.3.b Task 3 — cabeçalho, arco, frescor e tese", () => {
 test.describe("7a.R.3.b Task 4 — linha do tempo", () => {
   test("ordem cronológica ASCENDENTE, todas as entradas abertas", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
-    await expect(page.locator(".tela-dossie .dossie-tl__item")).toHaveCount(4);
-    expect(await page.locator(".tela-dossie .dossie-tl__data").allTextContents())
+    await abrirAba(page, "HGLG11");
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__item")).toHaveCount(4);
+    expect(await page.locator(".tela-ativo-olho .dossie-tl__data").allTextContents())
       .toEqual(["DEZ 2024", "DEZ 2025", "JUN 2026", "JUL 2026"]);
     // Nada colapsável: as 3 leituras estão visíveis sem nenhum clique.
-    await expect(page.locator(".tela-dossie .dossie-tl__item .rel-prosa").nth(0)).toBeVisible();
-    await expect(page.locator(".tela-dossie .dossie-tl__item .rel-prosa").nth(3)).toBeVisible();
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__item .rel-prosa").nth(0)).toBeVisible();
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__item .rel-prosa").nth(3)).toBeVisible();
   });
 
   test("selo certo por veredito, com forma + texto + cor", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
-    const selos = page.locator(".tela-dossie .dossie-tl__item .rel-selo");
+    await abrirAba(page, "HGLG11");
+    const selos = page.locator(".tela-ativo-olho .dossie-tl__item .rel-selo");
     await expect(selos.nth(0)).toHaveClass(/rel-selo--intacta/);
     await expect(selos.nth(2)).toHaveClass(/rel-selo--pressao/);
     await expect(selos.nth(2)).toContainText("Sob pressão");
     await expect(selos.nth(2).locator(".rel-selo__marca"))
       .toHaveAttribute("aria-hidden", "true");
-    await abrirDossie(page, "SMAL11");
-    await expect(page.locator(".tela-dossie .dossie-tl__item .rel-selo").nth(1))
+    await abrirAba(page, "SMAL11");
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__item .rel-selo").nth(1))
       .toHaveClass(/rel-selo--deteriorando/);
   });
 
   test("gatilho aparece como sub-linha da entrada", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
-    await expect(page.locator(".tela-dossie .dossie-tl__gatilho").nth(0))
+    await abrirAba(page, "HGLG11");
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__gatilho").nth(0))
       .toContainText("backfill histórico");
   });
 
   test("numeros_reportados como lista de definição — nunca grid de KPI", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
+    await abrirAba(page, "HGLG11");
     // Anti-goal §6.1: zero KPI vivo na tela.
-    await expect(page.locator(".tela-dossie .kpi")).toHaveCount(0);
-    const dl = page.locator(".tela-dossie .dossie-tl__item").nth(0).locator(".dossie-numeros");
+    await expect(page.locator(".tela-ativo-olho .kpi")).toHaveCount(0);
+    const dl = page.locator(".tela-ativo-olho .dossie-tl__item").nth(0).locator(".dossie-numeros");
     await expect(dl).toHaveCount(1);
     expect(await dl.locator("dt").allTextContents())
       .toEqual(["RECEITA EXEMPLO", "VACANCIA EXEMPLO", "DISTRIBUICAO EXEMPLO"]);
@@ -284,8 +292,8 @@ test.describe("7a.R.3.b Task 4 — linha do tempo", () => {
 
   test("fontes no rodapé da entrada: link externo seguro e alvo ≥44px", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
-    const links = page.locator(".tela-dossie .dossie-tl__item").nth(2).locator(".dossie-fontes a");
+    await abrirAba(page, "HGLG11");
+    const links = page.locator(".tela-ativo-olho .dossie-tl__item").nth(2).locator(".dossie-fontes a");
     await expect(links).toHaveCount(2);
     await expect(links.nth(0)).toHaveAttribute("target", "_blank");
     await expect(links.nth(0)).toHaveAttribute("rel", "noopener");
@@ -296,9 +304,9 @@ test.describe("7a.R.3.b Task 4 — linha do tempo", () => {
 
   test("timeline vazia mostra 'sem entradas ainda'", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "ITSA4");
-    await expect(page.locator(".tela-dossie .dossie-tl__item")).toHaveCount(0);
-    await expect(page.locator(".tela-dossie .dossie-tl-vazio")).toHaveText("sem entradas ainda");
+    await abrirAba(page, "ITSA4");
+    await expect(page.locator(".tela-ativo-olho .dossie-tl__item")).toHaveCount(0);
+    await expect(page.locator(".tela-ativo-olho .dossie-tl-vazio")).toHaveText("sem entradas ainda");
   });
 });
 
@@ -306,7 +314,7 @@ test.describe("7a.R.3.b Task 5 — entradas e voltar", () => {
   // 7a.CC.3 (§5.9): a entrada no dossiê deixou de ser a linha .dossie-entrada
   // no fim do #ativo e passou a ser o segmento "Dossiê" da faixa do ativo.
   const entradaDossie = (page: Page) =>
-    page.locator(".tela-ativo nav.faixa-ativo a", { hasText: /^Dossiê$/ });
+    page.locator(".tela-ativo nav.faixa-ativo a", { hasText: /^Tese$/ });
 
   test("#ativo: a entrada aparece quando temDossie e some quando não tem", async ({ page }) => {
     await autenticar(page);
@@ -404,17 +412,18 @@ test.describe("7a.R.3.b Task 6 — responsivo, Modo Plantão e a11y", () => {
   test("Modo Plantão: tela legível, sem overflow, tokens resolvem no dark", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("tema", "dark"));
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
+    await abrirAba(page, "HGLG11");
     expect(await page.evaluate(() =>
       document.documentElement.getAttribute("data-theme"))).toBe("dark");
     // Texto de leitura não pode colapsar no fundo.
-    const cores = await page.locator(".tela-dossie .dossie-tl__item .rel-prosa").first()
+    const cores = await page.locator(".tela-ativo-olho .dossie-tl__item .rel-prosa").first()
       .evaluate((el) => ({
         fg: getComputedStyle(el).color,
         bg: getComputedStyle(document.body).backgroundColor,
       }));
     expect(cores.fg).not.toBe(cores.bg);
     // O grifo mantém o border-left accent no dark.
+    await abrirDossie(page, "HGLG11");
     const bl = await page.locator(".tela-dossie .grifo")
       .evaluate((el) => getComputedStyle(el).borderLeftWidth);
     expect(bl).toBe("3px");
@@ -425,23 +434,24 @@ test.describe("7a.R.3.b Task 6 — responsivo, Modo Plantão e a11y", () => {
 
   test("hierarquia de headings: h1 Dossiê → h2 seções → h3 marcos", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
+    await abrirAba(page, "HGLG11");
     // Sequencial, sem pular nível: 1 h1 ("Dossiê") → 2 h2 (Tese, Linha do
     // tempo) → 1 h3 por entrada. Contado a partir da timeline, não fixado num
     // número, para o teste não amarrar na contagem de entradas da fixture.
     const niveis = await page.locator(
-      ".tela-dossie h1, .tela-dossie h2, .tela-dossie h3",
+      ".tela-ativo-olho h1, .tela-ativo-olho h2, .tela-ativo-olho h3",
     ).evaluateAll((els) => els.map((e) => e.tagName));
-    const entradas = await page.locator(".tela-dossie .dossie-tl__item").count();
+    const entradas = await page.locator(".tela-ativo-olho .dossie-tl__item").count();
     // 7a.BX.4: a seção Vigília (h2) entra entre a tese e a linha do tempo quando o
     // Olho tem o que dizer; aqui o servidor de teste responde "nunca rodou".
-    const vigilia = await page.locator(".tela-dossie .dossie-vigilia").count();
+    const vigilia = await page.locator(".tela-ativo-olho .dossie-vigilia").count();
     expect(vigilia).toBe(1);
     // 7a.BY.4 punha a seção Retorno esperado (h2) depois da Vigília; a 7a.CC.3
     // a levou para a tela própria (#/dossie/:t/retorno). Aqui ela não existe.
-    const retorno = await page.locator(".tela-dossie .dossie-retorno").count();
+    const retorno = await page.locator(".tela-ativo-olho .dossie-retorno").count();
     expect(retorno).toBe(0);
-    expect(niveis).toEqual(["H1", "H2", "H2", "H2", ...Array(entradas).fill("H3")]);
+    // h1 + "O que o Olho acompanha" + "Diário do Olho" + um h3 por entrada.
+    expect(niveis).toEqual(["H1", "H2", "H2", ...Array(entradas).fill("H3")]);
   });
 
   test("botão voltar tem alvo ≥44px e rótulo acessível", async ({ page }) => {
@@ -476,8 +486,8 @@ test.describe("7a.R.3.b Task 7 — correções da verificação visual real", ()
 
   test("mini-mapa: glifos alinhados mesmo com o rótulo do ano omitido", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11"); // 2 entradas em 2026 → 2º rótulo vazio
-    const tops = await page.locator(".tela-dossie .dossie-arco__marca")
+    await abrirAba(page, "HGLG11"); // 2 entradas em 2026 → 2º rótulo vazio
+    const tops = await page.locator(".tela-ativo-olho .dossie-arco__marca")
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     // Sem reservar a linha do rótulo, o span vazio colapsa e o glifo sobe ~11px.
     expect(new Set(tops).size).toBe(1);
@@ -485,10 +495,10 @@ test.describe("7a.R.3.b Task 7 — correções da verificação visual real", ()
 
   test("mini-mapa: leitor de tela recebe o ano de TODAS as entradas", async ({ page }) => {
     await autenticar(page);
-    await abrirDossie(page, "HGLG11");
+    await abrirAba(page, "HGLG11");
     // O rótulo visual omite o ano repetido, mas o par .sr-only não pode: sem
     // ancoragem temporal a leitura auditiva do arco fica ambígua.
-    await expect(page.locator(".tela-dossie .dossie-arco .sr-only"))
+    await expect(page.locator(".tela-ativo-olho .dossie-arco .sr-only"))
       .toHaveText("Arco da tese: 2024 tese intacta, 2025 tese intacta, "
         + "2026 sob pressão, 2026 deteriorando");
   });
@@ -564,8 +574,8 @@ test.describe("7a.R.3.b CRB — findings auto-aplicados", () => {
     expect(r.vazio).toBeNull();
     expect(r.nulo).toBeNull();
     // A fixture só tem URLs https → todas as fontes seguem linkadas.
-    await abrirDossie(page, "HGLG11");
-    await expect(page.locator(".tela-dossie .dossie-fontes a").first())
+    await abrirAba(page, "HGLG11");
+    await expect(page.locator(".tela-ativo-olho .dossie-fontes a").first())
       .toHaveAttribute("href", /^https:\/\//);
   });
 });

@@ -2540,9 +2540,22 @@ document.addEventListener("alpine:init", () => {
       // 7a.CC.3 (§5.9): `/retorno` é o segmento Retorno esperado, irmão do
       // Dossiê; hidrata como ele (o Dossiê fica pronto para a troca).
       const mdos = path.match(/^\/dossie\/([A-Z0-9_-]{2,16})(\/retorno)?$/);
+      if (mdos && mdos[2]) {
+        // 7a.CT.1: o Retorno esperado mora na Posição; o hash antigo redireciona.
+        history.replaceState(null, "", "#ativo/" + mdos[1]);
+        this.atualizarRota();
+        return;
+      }
       if (mdos) {
-        this.rota = mdos[2] ? "dossie-retorno" : "dossie";
+        this.rota = "dossie";
         this.dossieTicker = mdos[1];
+        setTimeout(() => this.hidratarDossie(), 0);
+        return;
+      }
+      const molho = path.match(/^\/ativo\/([A-Z0-9_-]{2,16})\/olho$/);
+      if (molho) {
+        this.rota = "ativo-olho";
+        this.dossieTicker = molho[1];
         setTimeout(() => this.hidratarDossie(), 0);
         return;
       }
@@ -2615,7 +2628,13 @@ document.addEventListener("alpine:init", () => {
       // AVNU_REBATE (Fase 7a.28). Caso surjam tickers com `.` (ex.: BRK.B),
       // expandir a charclass — nenhum ativo da carteira atual usa.
       const m = path.match(/^ativo\/([A-Z0-9_-]{2,16})$/);
-      if (m) { this.rota = "ativo"; this.tickerAtual = m[1]; return; /* tab preserva valor anterior */ }
+      if (m) {
+        this.rota = "ativo"; this.tickerAtual = m[1];
+        // 7a.CT.1: o Retorno esperado mora na Posição e vem do dossiê.
+        this.dossieTicker = m[1];
+        setTimeout(() => this.hidratarDossie(), 0);
+        return; /* tab preserva valor anterior */
+      }
       // Fallback: hash inválido vira raio-x sem entrar no histórico.
       history.replaceState(null, "", location.pathname + location.search);
       this.rota = "";
@@ -4143,7 +4162,7 @@ document.addEventListener("alpine:init", () => {
 
     // Dossiê e Retorno esperado (7a.CC.3) hidratam o mesmo dossiê.
     _rotaDoDossie() {
-      return this.rota === "dossie" || this.rota === "dossie-retorno";
+      return this.rota === "dossie" || this.rota === "ativo-olho" || this.rota === "ativo";
     },
 
     async hidratarDossie() {
@@ -4560,6 +4579,30 @@ document.addEventListener("alpine:init", () => {
       return s;
     },
 
+    // 7a.CT.1 — a tese plantada (spec §5.2). Tudo derivado do dossiê já
+    // publicado; nada é gravado.
+    get dossieVisao() {
+      const v = this.dossieAtual?.tese?.visao;
+      return Array.isArray(v) ? v.slice().sort((x, y) => (x.n || 0) - (y.n || 0)) : [];
+    },
+    get dossieLinhaPlantio() {
+      const t = this.dossieAtual?.tese;
+      if (!t || !t.plantada_em) return "";
+      const p = "Plantada em " + window.formatDataIso(t.plantada_em);
+      return t.confronto_em ? p + " · confronto em " + window.formatDataIso(t.confronto_em) : p;
+    },
+    get dossieAdendos() {
+      const a = this.dossieAtual?.tese?.adendos;
+      return Array.isArray(a) ? a : [];
+    },
+    get dossieResumosAnuais() {
+      const r = this.dossieAtual?.tese?.resumos_anuais;
+      return Array.isArray(r) ? r.slice().sort((x, y) => (y.ano || 0) - (x.ano || 0)) : [];
+    },
+    dossieMetadeRotulo(m) {
+      return m === "tecnica" ? "leitura técnica" : m === "visao" ? "visão" : String(m || "");
+    },
+
     // 7a.AD.2 — "esta tese pede revisão": estado DERIVADO do payload que já é
     // publicado (`tese.revisada_em` + a `timeline`). Nada é gravado no dossiê:
     // um campo no cabeçalho seria mutável pelo agente unattended e exigiria
@@ -4575,6 +4618,8 @@ document.addEventListener("alpine:init", () => {
     get dossiePedeRevisao() {
       const d = this.dossieAtual;
       if (!d) return false;
+      // 7a.CT.1 (spec §5.3): tese plantada não se revisa até o confronto.
+      if (d.tese && d.tese.plantada_em) return false;
       const revisada = (d.tese && d.tese.revisada_em) || "";
       return (d.timeline || []).some(
         (e) => e && e.confronto_tese && e.confronto_tese.estado === "disparado"

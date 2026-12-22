@@ -4,14 +4,12 @@ import fs from "fs";
 import { cifrar, decifrar } from "./comite-comum";
 import { abrirOlho } from "./olho-comum";
 
-// 7a.CC.3 — o contexto do ativo (spec 7a.CC §5.9): Posição · Dossiê · Retorno
-// esperado viram telas irmãs, com uma faixa própria logo abaixo do
-// `.breadcrumb`. O Retorno esperado sai da rolagem do Dossiê e ganha endereço
-// próprio (`#/dossie/:t/retorno`).
+// 7a.CC.3 → 7a.CT.1 — o contexto do ativo: Posição · Tese · Olho, telas
+// irmãs com uma faixa própria logo abaixo do `.breadcrumb`. O Retorno esperado
+// mora na Posição (`#ativo/:t`); `#/dossie/:t/retorno` redireciona para lá.
 //
-// O bloco de retorno não tem predicado próprio: renderiza sempre que o dossiê
-// renderiza (ativo fora do bloco mostra "Retorno esperado indisponível hoje.").
-// Por isso, com o código de hoje, a faixa tem 3 segmentos ou nenhum.
+// A faixa tem 3 segmentos ou nenhum. O GET /olho é falso e devolve "nunca
+// rodou" (cifra null): a aba Olho existe para todo ativo com dossiê.
 //
 // Nenhuma fixture nova: o portfolio da suíte decifrado, com o bloco
 // `retorno.sintetico.json` injetado; dossiês sintéticos mínimos (EMPR3, SEMB3,
@@ -72,6 +70,7 @@ async function mockTudo(page: Page) {
     cifrados[nome] ??= cifrar(JSON.stringify(dossie(t)));
     return r.fulfill({ status: 200, body: cifrados[nome], contentType: "text/plain" });
   });
+  await page.route("**/olho", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ cifra: null, gravada_em: null }) }));
   await page.addInitScript(() => {
     localStorage.setItem("pin", "123456");
     localStorage.setItem("pinTimestamp", String(Date.now() - 24 * 60 * 60 * 1000));
@@ -99,8 +98,8 @@ const barraAtiva = (page: Page) => page.locator('.tab-bar [aria-current="page"]'
 const TELAS: [string, string, string][] = [
   // [hash, seletor da tela, segmento ativo]
   ["#ativo/EMPR3", ".tela-ativo", "Posição"],
-  ["#/dossie/EMPR3", ".tela-dossie", "Dossiê"],
-  ["#/dossie/EMPR3/retorno", ".tela-retorno", "Retorno esperado"],
+  ["#/dossie/EMPR3", ".tela-dossie", "Tese"],
+  ["#/ativo/EMPR3/olho", ".tela-ativo-olho", "Olho"],
 ];
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -113,9 +112,9 @@ test.describe("7a.CC.3 — a faixa do ativo", () => {
       await expect(page.locator(tela)).toBeVisible();
       const nav = faixaDe(page, tela);
       await expect(nav).toHaveAttribute("aria-label", "Telas de EMPR3");
-      await expect(nav.locator("a")).toHaveText(["Posição", "Dossiê", "Retorno esperado"]);
+      await expect(nav.locator("a")).toHaveText(["Posição", "Tese", "Olho"]);
       const hrefs = await nav.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-      expect(hrefs).toEqual(["#ativo/EMPR3", "#/dossie/EMPR3", "#/dossie/EMPR3/retorno"]);
+      expect(hrefs).toEqual(["#ativo/EMPR3", "#/dossie/EMPR3", "#/ativo/EMPR3/olho"]);
       await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(atual);
       // Logo abaixo do .breadcrumb, que mantém "←" e o ticker.
@@ -135,45 +134,34 @@ test.describe("7a.CC.3 — a faixa do ativo", () => {
     await expect(page.locator("nav.faixa-ativo")).toHaveCount(0);
   });
 
-  test("dossiê fora do bloco de retorno: o segmento existe e a tela diz indisponível", async ({ page }) => {
-    await entrar(page, "#/dossie/SEMB3");
-    await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible();
-    const nav = faixaDe(page, ".tela-dossie");
-    await expect(nav.locator("a")).toHaveText(["Posição", "Dossiê", "Retorno esperado"]);
-    await nav.locator("a", { hasText: "Retorno esperado" }).click();
-    expect(await hashAgora(page)).toBe("#/dossie/SEMB3/retorno");
-    await expect(page.locator(".tela-retorno [data-testid='retorno-indisponivel']"))
+  test("dossiê fora do bloco de retorno: a Posição diz indisponível", async ({ page }) => {
+    await entrar(page, "#ativo/SEMB3");
+    await expect(page.locator(".tela-ativo [data-testid='retorno-indisponivel']"))
       .toHaveText("Retorno esperado indisponível hoje.");
   });
 
-  test("dossiê no bloco sem faixa: o segmento existe e a tela diz o motivo", async ({ page }) => {
+  test("dossiê no bloco sem faixa: a Posição diz o motivo", async ({ page }) => {
     await entrar(page, "#ativo/CRIP11");
-    const nav = faixaDe(page, ".tela-ativo");
-    await expect(nav.locator("a")).toHaveText(["Posição", "Dossiê", "Retorno esperado"]);
-    await nav.locator("a", { hasText: "Retorno esperado" }).click();
-    expect(await hashAgora(page)).toBe("#/dossie/CRIP11/retorno");
     const motivo = await page.evaluate(() => (window as any).retornoEsperado.MOTIVOS.cripto);
-    await expect(page.locator(".tela-retorno [data-testid='retorno-motivo']")).toHaveText(motivo);
-    await expect(page.locator(".tela-retorno [data-testid='retorno-regua']")).toHaveCount(0);
+    await expect(page.locator(".tela-ativo [data-testid='retorno-motivo']")).toHaveText(motivo);
+    await expect(page.locator(".tela-ativo [data-testid='retorno-regua']")).toHaveCount(0);
   });
 
-  test("dossiê no bloco com faixa: o segmento existe e a tela mostra a faixa", async ({ page }) => {
+  test("dossiê no bloco com faixa: a Posição mostra a faixa", async ({ page }) => {
     await entrar(page, "#ativo/EMPR3");
-    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Retorno esperado" }).click();
-    expect(await hashAgora(page)).toBe("#/dossie/EMPR3/retorno");
-    await expect(page.locator(".tela-retorno [data-testid='retorno-frase']")).toBeVisible();
-    await expect(page.locator(".tela-retorno [data-testid='retorno-indisponivel']")).toHaveCount(0);
+    await expect(page.locator(".tela-ativo [data-testid='retorno-frase']")).toBeVisible();
+    await expect(page.locator(".tela-ativo [data-testid='retorno-indisponivel']")).toHaveCount(0);
   });
 
   test("a linha .dossie-entrada saiu do fim da Posição", async ({ page }) => {
     await entrar(page, "#ativo/HGLG11");
     await expect(page.locator(".tela-ativo .ticker-hero")).toBeVisible();
     await expect(page.locator(".dossie-entrada")).toHaveCount(0);
-    await expect(faixaDe(page, ".tela-ativo").locator("a", { hasText: "Dossiê" })).toBeVisible();
+    await expect(faixaDe(page, ".tela-ativo").locator("a", { hasText: "Tese" })).toBeVisible();
   });
 });
 
-test.describe("7a.CC.3 — Dossiê e Retorno esperado separados", () => {
+test.describe("7a.CT.1 — Tese e Retorno esperado separados", () => {
   test("#/dossie/T não contém o bloco de retorno", async ({ page }) => {
     await entrar(page, "#/dossie/EMPR3");
     await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible();
@@ -183,9 +171,9 @@ test.describe("7a.CC.3 — Dossiê e Retorno esperado separados", () => {
     await expect(page.locator("[data-testid='dossie-retorno']")).toHaveCount(0);
   });
 
-  test("#/dossie/T/retorno: só o bloco, com os mesmos data-testid e textos", async ({ page }) => {
-    await entrar(page, "#/dossie/EMPR3/retorno");
-    const s = page.locator(".tela-retorno [data-testid='dossie-retorno']");
+  test("#ativo/T: o bloco de retorno com os mesmos data-testid e textos", async ({ page }) => {
+    await entrar(page, "#ativo/EMPR3");
+    const s = page.locator(".tela-ativo [data-testid='dossie-retorno']");
     await expect(s).toBeVisible();
     await expect(s.locator("h2")).toHaveText("Retorno esperado");
     await expect(s.getByTestId("retorno-frase")).toHaveText(
@@ -198,15 +186,12 @@ test.describe("7a.CC.3 — Dossiê e Retorno esperado separados", () => {
     );
     await expect(s.getByTestId("retorno-regua")).toBeVisible();
     await expect(s.getByTestId("retorno-conta")).toBeVisible();
-    // Nada do Dossiê na tela do retorno.
-    await expect(page.locator(".tela-retorno .dossie-tese")).toHaveCount(0);
-    await expect(page.locator(".tela-retorno .dossie-tl")).toHaveCount(0);
     await expect(page.locator(".tela-dossie")).toBeHidden();
   });
 });
 
 test.describe("7a.CC.3 — voltar e grupo", () => {
-  test("Vigília → ativo → Posição → Retorno esperado → ← volta à Vigília", async ({ page }) => {
+  test("Vigília → ativo → Posição → Olho → ← volta à Vigília", async ({ page }) => {
     await abrirOlho(page, { hash: "#olho" });
     await expect(page.locator(".tela-olho")).toBeVisible({ timeout: 10_000 });
     await page.locator(".olho-alerta__ticker", { hasText: "EMPR3" }).first().click();
@@ -216,31 +201,31 @@ test.describe("7a.CC.3 — voltar e grupo", () => {
     await faixaDe(page, ".tela-dossie").locator("a", { hasText: "Posição" }).click();
     expect(await hashAgora(page)).toBe("#ativo/EMPR3");
     await expect(page.locator(".tela-ativo")).toBeVisible();
-    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Retorno esperado" }).click();
-    expect(await hashAgora(page)).toBe("#/dossie/EMPR3/retorno");
-    await expect(page.locator(".tela-retorno")).toBeVisible();
+    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Olho" }).click();
+    expect(await hashAgora(page)).toBe("#/ativo/EMPR3/olho");
+    await expect(page.locator(".tela-ativo-olho")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
     await voltar(page).click();
     expect(await hashAgora(page)).toBe("#olho");
     await expect(page.locator(".tela-olho")).toBeVisible();
   });
 
-  test("Hoje → ativo → Retorno esperado → ←: volta ao Hoje (a troca de segmento não muda a origem)", async ({ page }) => {
+  test("Hoje → ativo → Tese → ←: volta ao Hoje (a troca de segmento não muda a origem)", async ({ page }) => {
     await entrar(page, "#ativo/EMPR3");
-    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Retorno esperado" }).click();
-    await expect(page.locator(".tela-retorno")).toBeVisible();
+    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Tese" }).click();
+    await expect(page.locator(".tela-dossie")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "raiox");
     await voltar(page).click();
     expect(await hashAgora(page)).toBe("");
     await expect(page.locator(".raiox")).toBeVisible();
   });
 
-  for (const hash of ["#/dossie/EMPR3", "#/dossie/EMPR3/retorno"]) {
+  for (const hash of ["#/dossie/EMPR3", "#/ativo/EMPR3/olho"]) {
     test(`deep link ${hash}: Carteira acesa e ← leva a Carteira › Ativos`, async ({ page }) => {
       await deepLink(page, hash);
       // Conteúdo, não só a section: no retorno, o bloco de verdade.
-      await expect(page.locator(hash.endsWith("/retorno")
-        ? ".tela-retorno [data-testid^='retorno-']"
+      await expect(page.locator(hash.endsWith("/olho")
+        ? ".tela-ativo-olho .dossie-corpo"
         : ".tela-dossie .dossie-corpo").first()).toBeVisible({ timeout: 10_000 });
       await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
       await voltar(page).click();
@@ -254,46 +239,36 @@ test.describe("7a.CC.3 — voltar e grupo", () => {
 // Board da CC3.1: a tela do retorno não pode ficar em branco. Ela reusa os três
 // estados da tela do Dossiê (mesmas condições, classes e textos) e só mostra o
 // bloco quando o corpo do dossiê renderizaria.
-test.describe("7a.CC.3 — estados da tela do retorno", () => {
-  test("deep link num ticker sem dossiê: o mesmo vazio da tela do Dossiê", async ({ page }) => {
-    await deepLink(page, "#/dossie/ZZZZ/retorno");
-    const vazio = page.locator(".tela-retorno .dossie-vazio");
-    await expect(vazio).toBeVisible({ timeout: 10_000 });
-    await expect(vazio).toHaveText("Ainda não há dossiê para este ativo.");
+test.describe("7a.CT.1 — estados do bloco de retorno na Posição", () => {
+  test("ticker sem dossiê: a Posição de sempre, sem bloco de retorno", async ({ page }) => {
+    await deepLink(page, "#ativo/" + SEM_DOSSIE);
+    await expect(page.locator(".tela-ativo .ticker-hero")).toContainText(SEM_DOSSIE, { timeout: 10_000 });
     await expect(page.locator("[data-testid^='retorno-']")).toHaveCount(0);
+    await expect(page.locator(".tela-ativo .dossie-erro")).toBeHidden();
   });
 
-  test("arquivo do dossiê falhando: o mesmo erro da tela do Dossiê, com tentar de novo", async ({ page }) => {
+  test("arquivo do dossiê falhando: Posição de pé e erro com tentar de novo", async ({ page }) => {
     await mockTudo(page);
     await page.route("**/" + arquivo("EMPR3"), (r) => r.fulfill({ status: 500, body: "", contentType: "text/plain" }));
-    await page.goto("/#/dossie/EMPR3/retorno");
-    const erro = page.locator(".tela-retorno .dossie-erro");
+    await page.goto("/#ativo/EMPR3");
+    const erro = page.locator(".tela-ativo .dossie-erro");
     await expect(erro).toBeVisible({ timeout: 10_000 });
     await expect(erro.locator("p")).toHaveText("Não foi possível abrir o dossiê deste ativo.");
     await expect(erro.locator(".dossie-erro__acao")).toHaveText("Tentar de novo");
     await expect(page.locator("[data-testid^='retorno-']")).toHaveCount(0);
-    await expect(page.locator(".tela-retorno .dossie-vazio")).toBeHidden();
   });
 
-  test("índice de dossiês falhando: o mesmo vazio, sem tela em branco", async ({ page }) => {
-    await mockTudo(page);
-    await page.route("**/dossies_index.json.enc", (r) => r.fulfill({ status: 404, body: "", contentType: "text/plain" }));
-    await page.goto("/#/dossie/EMPR3/retorno");
-    await expect(page.locator(".tela-retorno .dossie-vazio")).toHaveText("Ainda não há dossiê para este ativo.", { timeout: 10_000 });
-    await expect(page.locator("[data-testid^='retorno-']")).toHaveCount(0);
-  });
-
-  test("carregando: o mesmo esqueleto da tela do Dossiê, depois o bloco", async ({ page }) => {
+  test("carregando: esqueleto, depois o bloco", async ({ page }) => {
     await mockTudo(page);
     let soltar!: () => void;
     const preso = new Promise<void>((r) => { soltar = r; });
     await page.route("**/" + arquivo("EMPR3"), async (r) => { await preso; await r.fallback(); });
-    await page.goto("/#/dossie/EMPR3/retorno");
-    await expect(page.locator(".tela-retorno .dossie-loading")).toBeVisible({ timeout: 10_000 });
+    await page.goto("/#ativo/EMPR3");
+    await expect(page.locator(".tela-ativo .dossie-loading")).toBeVisible({ timeout: 10_000 });
     await expect(page.locator("[data-testid^='retorno-']")).toHaveCount(0);
     soltar();
-    await expect(page.locator(".tela-retorno [data-testid='retorno-frase']")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".tela-retorno .dossie-loading")).toBeHidden();
+    await expect(page.locator(".tela-ativo [data-testid='retorno-frase']")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tela-ativo .dossie-loading")).toBeHidden();
   });
 });
 
@@ -333,7 +308,7 @@ test.describe("7a.CC.3 — movimento", () => {
     const page = await context.newPage();
     await entrar(page, "#ativo/EMPR3");
     await expect(faixaDe(page, ".tela-ativo")).toBeVisible();
-    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Dossiê" }).click();
+    await faixaDe(page, ".tela-ativo").locator("a", { hasText: "Tese" }).click();
     const d = await page.locator(".tela-dossie").evaluate((el) => getComputedStyle(el).transitionDuration);
     expect(d.split(",").every((x) => parseFloat(x) === 0)).toBe(true);
     await context.close();

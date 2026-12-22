@@ -44,7 +44,7 @@ cirúrgica não desbloqueia nada.
 
 Navegação em dois níveis: cinco grupos na barra de baixo (Raio-X · Retorno ·
 Carteira · Análise · Aportar) e, em cada grupo, uma faixa com as telas dele. As
-telas de um ativo (posição, dossiê, retorno) e os capítulos do diagnóstico são
+três abas de um ativo (Posição, com o retorno esperado; Tese; Olho) e os capítulos do diagnóstico são
 telas de push, com "←".
 
 O grupo **Aportar** tem três telas, uma por pergunta:

@@ -92,6 +92,8 @@ test.describe("Olho: a rota #olho", () => {
     await abrirOlho(page, { hash: "#olho" });
     await page.locator(".olho-alerta__ticker", { hasText: "EMPR3" }).click();
     await expect(page).toHaveURL(/#\/dossie\/EMPR3$/);
+    // 7a.CT.1: a Vigília do ativo mora na aba Olho.
+    await page.locator(".tela-dossie nav.faixa-ativo a", { hasText: "Olho" }).click();
     await expect(page.getByTestId("dossie-vigilia")).toBeVisible({ timeout: 10_000 });
   });
 
@@ -211,25 +213,24 @@ test.describe("Olho: a rota #olho", () => {
 test.describe("Olho: o dossiê", () => {
   test("seção Vigília abaixo da tese: alerta, citação (não grifo) e rodapé", async ({ page }) => {
     const p = payload();
-    await abrirOlho(page, { payload: p, hash: "#/dossie/EMPR3" });
+    await abrirOlho(page, { payload: p, hash: "#/ativo/EMPR3/olho" });
     const v = page.getByTestId("dossie-vigilia");
     await expect(v).toBeVisible({ timeout: 10_000 });
-    // Ordem: tese, vigília, linha do tempo. (O retorno esperado, que a 7a.BY.4
-    // pôs entre a vigília e a linha do tempo, tem tela própria desde a 7a.CC.3.)
-    const ordem = await page.locator(".dossie-corpo > section").evaluateAll((els) => els.map((e) => e.className));
-    expect(ordem.slice(0, 3)).toEqual(["dossie-tese", "dossie-vigilia", "dossie-tl"]);
+    // 7a.CT.1, aba Olho: a vigília, depois o diário (a linha do tempo).
+    const ordem = await page.locator(".tela-ativo-olho .dossie-corpo > section").evaluateAll((els) => els.map((e) => e.className));
+    expect(ordem.slice(0, 2)).toEqual(["dossie-vigilia", "dossie-tl"]);
     const a = v.locator(".olho-alerta");
     await expect(a).toHaveCount(1);
     await expect(a.locator(".olho-alerta__grau")).toHaveText(/▲\s*Tese sob ameaça\s*12\/11 · Fato Relevante/);
     await expect(a.locator(".olho-alerta__estado")).toHaveText("aguarda o reexame");
-    await expect(page.locator(".tela-dossie .grifo")).toHaveCount(1); // só o quebra_se
+    await expect(page.locator(".tela-ativo-olho .grifo")).toHaveCount(0); // citação, nunca grifo
     await expect(v.getByTestId("dossie-vigilia-rodape")).toHaveText(
       `Vigiado desde ${ddmm(p.primeira_rodada)} · última vigília ${ddmm(p.ultima_rodada.data)} · 1 documento lido sem efeito`,
     );
   });
 
   test("dossiê de ETF: fora da vigília", async ({ page }) => {
-    await abrirOlho(page, { hash: "#/dossie/SMAL11" });
+    await abrirOlho(page, { hash: "#/ativo/SMAL11/olho" });
     await expect(page.getByTestId("dossie-vigilia-fora")).toHaveText("Fora da vigília: ETF não tem fato de empresa.", { timeout: 10_000 });
   });
 
@@ -238,10 +239,10 @@ test.describe("Olho: o dossiê", () => {
       delete x.vigiados;
       delete x.primeira_rodada;
     });
-    await abrirOlho(page, { payload: p, hash: "#/dossie/SMAL11" });
-    await expect(page.locator(".dossie-tese")).toBeVisible({ timeout: 10_000 });
+    await abrirOlho(page, { payload: p, hash: "#/ativo/SMAL11/olho" });
+    await expect(page.locator(".tela-ativo-olho .dossie-corpo")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("dossie-vigilia")).toHaveCount(0);
-    await page.evaluate(() => (location.hash = "#/dossie/EMPR3"));
+    await page.evaluate(() => (location.hash = "#/ativo/EMPR3/olho"));
     await expect(page.getByTestId("dossie-vigilia-rodape")).toHaveText(
       `Última vigília ${ddmm(p.ultima_rodada.data)} · 1 documento lido sem efeito`,
       { timeout: 10_000 },
@@ -249,7 +250,7 @@ test.describe("Olho: o dossiê", () => {
   });
 
   test("fonte do ativo fora do ar: o dossiê diz que ele não foi vigiado", async ({ page }) => {
-    await abrirOlho(page, { hash: "#/dossie/FUND11", payload: payload((p) => (p.ultima_rodada.fontes.fnet.estado = "erro")) });
+    await abrirOlho(page, { hash: "#/ativo/FUND11/olho", payload: payload((p) => (p.ultima_rodada.fontes.fnet.estado = "erro")) });
     await expect(page.getByTestId("dossie-vigilia")).toContainText("fnet sem resposta nesta semana: este ativo não foi vigiado.", { timeout: 10_000 });
   });
 });
@@ -286,14 +287,14 @@ test.describe("Olho: prova visual a 320 px, claro e Plantão", () => {
       await page.getByTestId("olho-sem-efeito").click();
       await semTransbordo(page, ".tela-olho");
       await page.screenshot({ path: `test-results/olho-320-${tema ?? "claro"}.png`, fullPage: true });
-      await page.evaluate(() => (location.hash = "#/dossie/EMPR3"));
+      await page.evaluate(() => (location.hash = "#/ativo/EMPR3/olho"));
       await expect(page.getByTestId("dossie-vigilia")).toBeVisible({ timeout: 10_000 });
       // 7a.CC.3: a faixa do ativo rola por dentro a 320 px (spec 7a.CC §5.3,
       // "Retorno esperado" não cabe); o que ela esconde está recortado, não
       // transbordado. A prova de transbordo vale para o conteúdo do dossiê, e a
       // caixa da faixa em si fica dentro da viewport.
-      await semTransbordo(page, ".tela-dossie .dossie-corpo");
-      const faixa = await page.locator(".tela-dossie nav.faixa-ativo").boundingBox();
+      await semTransbordo(page, ".tela-ativo-olho .dossie-corpo");
+      const faixa = await page.locator(".tela-ativo-olho nav.faixa-ativo").boundingBox();
       expect(faixa!.x + faixa!.width).toBeLessThanOrEqual(320);
       await page.getByTestId("dossie-vigilia").screenshot({ path: `test-results/olho-dossie-320-${tema ?? "claro"}.png` });
     });

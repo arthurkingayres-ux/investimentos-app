@@ -125,7 +125,7 @@ test.describe("7a.AD.2 — selo 'esta tese pede revisão'", () => {
     await autenticar(page);
     await abrirDossie(page, "HGLG11");
     const ordem = await page.locator(
-      ".tela-dossie .dossie-tese > *",
+      ".tela-dossie .dossie-tese > :not(template)",
     ).evaluateAll((els) => els.map((e) => e.className.split(" ")[0]));
     expect(ordem[ordem.length - 1]).toBe("dossie-pede-revisao");
   });

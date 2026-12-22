@@ -313,7 +313,7 @@ translúcido, `--tab-bar-height 56px`, safe-area honrada ·
 `.grupo-cab`/`.grupo-cab__linha`/`.faixa` — cabeçalho de grupo fixo com a faixa
 de telas do grupo, a ativa em pílula opaca de raio 999px, rolagem horizontal sem
 barra e sem quebra de linha, posicionada por `scrollLeft` · `.faixa-ativo` — a
-mesma faixa nas três telas de um ativo, sob o `.breadcrumb` ("←" + ticker em
+mesma faixa nas três abas de um ativo (Posição · Tese · Olho, 7a.CT.1), sob o `.breadcrumb` ("←" + ticker em
 `.eyebrow--accent`) · `.eyebrow` — a voz de abertura de tela.
 
 **Raio-X** — `.hero`, card sólido `var(--g-900)` com rótulo em caixa alta, valor
@@ -369,8 +369,10 @@ renda da carteira (`.renda-tabela`, `.renda-grafico`, `.renda-origem`,
 **Relatório e dossiê** — `.rel-poster`/`.rel-veredito-linha`/`.rel-dot` na capa
 editorial e no seletor de meses · `.rel-selo`, com glifo, texto e cor ·
 `.grifo--amber` no box do que não funcionou · `.dossie-grifo` no "quebra se" da
-tese · `.dossie-pede-revisao` quando a tese pede revisão ·
-`section.dossie-vigilia`, entre a tese e a linha do tempo.
+tese · `.dossie-pede-revisao` quando a tese **sem plantio** pede revisão ·
+aba Tese (7a.CT.1): `.dossie-visao` com a lista numerada e `.dossie-plantio`,
+`details.dossie-recolhido` para Adendos e Resumo do ano · aba Olho:
+`section.dossie-vigilia` ("O que o Olho acompanha") e o diário (`.dossie-tl`).
 
 **Vigília e reserva** — `.tela-olho`, com cabeçalho de estado da rodada e os
 graus em forma mais texto · a reserva de emergência, que fica **fora** do hero e

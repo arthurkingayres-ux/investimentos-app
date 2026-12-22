@@ -193,10 +193,10 @@ test.describe("Relatório — marcação mínima (7a.AT.1)", () => {
     // na `leitura`. Um link aqui apontaria para `#rel-evidencias`, que não
     // existe nesta tela e que, neste SPA, É ROTA — tocar nele navegaria.
     await mockTudo(page);
-    await page.goto("/#/dossie/AMZN");
-    await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".tela-dossie a.rel-cit")).toHaveCount(0);
-    const leitura = page.locator(".tela-dossie .dossie-tl__item .rel-prosa").first();
+    await page.goto("/#/ativo/AMZN/olho");
+    await expect(page.locator(".tela-ativo-olho .dossie-corpo")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tela-ativo-olho a.rel-cit")).toHaveCount(0);
+    const leitura = page.locator(".tela-ativo-olho .dossie-tl__item .rel-prosa").first();
     await expect(leitura).toContainText("[1]");
     // E a marcação continua funcionando na mesma tela.
     await expect(leitura.locator("li")).toHaveCount(2);

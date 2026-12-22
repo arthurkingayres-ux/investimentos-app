@@ -5205,6 +5205,25 @@ body:has(.tab-bar) main {
   color: var(--amber-700);
 }
 
+/* 7a.CT.1: aba Tese. Minha visão (lista numerada pela ordem de `n`), linha
+   do plantio e os recolhidos (<details>, nativos: teclado e leitor de tela
+   sem script). Tamanhos nos tokens do projeto; a distinção do secundário vem
+   da cor, nunca do tamanho. */
+.dossie-visao { display: flex; flex-direction: column; gap: 8px; }
+.dossie-visao__lista {
+  margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px;
+  font-size: var(--num-sm); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere;
+}
+.dossie-plantio, .dossie-visao-vazia { margin: 0; font-size: var(--num-xs); color: var(--faint); }
+.dossie-recolhido { border-top: 1px solid var(--g-200, currentColor); padding-top: 8px; }
+.dossie-recolhido > summary {
+  min-height: 44px; display: flex; align-items: center; cursor: pointer;
+  font-size: var(--num-sm); font-weight: 700; color: var(--g-900);
+}
+.dossie-adendos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.dossie-adendos li p { margin: 0; font-size: var(--num-sm); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+.dossie-adendos li p.dossie-adendos__meta { font-size: var(--num-xs); color: var(--faint); }
+
 /* 5. Linha do tempo — documento contínuo, hairline entre entradas. */
 .dossie-tl { display: flex; flex-direction: column; gap: 10px; }
 .dossie-tl-vazio { margin: 0; font-size: var(--num-xs); color: var(--faint); }
