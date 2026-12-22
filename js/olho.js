@@ -7,8 +7,9 @@
 // GET /olho. O service worker guarda a última resposta e, offline ou com a
 // sessão do Access vencida, devolve essa cópia com `x-olho-cache: 1`.
 //
-// Três superfícies, só leitura (D1): a seção "Vigília" no dossiê, UMA linha no
-// Raio-X quando existe tese sob ameaça ainda não examinada, e a rota #olho. Nada
+// Superfícies, só leitura (D1; 7a.CT.2 tirou a tela própria): a aba Olho de cada
+// ativo, uma linha por ativo no Hoje quando existe tese sob ameaça ainda não
+// examinada, a marca na Alocação e a linha de estado no índice do Diagnóstico. Nada
 // se dispensa por toque: o aviso some quando o reexame do Relatório confronta a
 // tese, porque a verdade mudou (o `publicar` marca `examinado`).
 //
@@ -36,7 +37,6 @@
     tese_sob_ameaca: { rotulo: "Tese sob ameaça", glifo: "▲" },
     observar: { rotulo: "Observar", glifo: "◇" },
   };
-  const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
   // "YYYY-MM-DD" por regex (nunca `new Date(iso)`: meia-noite UTC volta um dia
   // em America/Sao_Paulo).
@@ -47,10 +47,6 @@
   function ddmm(iso) {
     const p = partes(iso);
     return p ? `${String(p.d).padStart(2, "0")}/${String(p.m).padStart(2, "0")}` : "";
-  }
-  function diaDaSemana(iso) {
-    const p = partes(iso);
-    return p ? DIAS_SEMANA[new Date(Date.UTC(p.a, p.m - 1, p.d)).getUTCDay()] : "";
   }
   function hojeIso(agora = new Date()) {
     const z = (n) => String(n).padStart(2, "0");
@@ -76,13 +72,11 @@
     const inicial = () => ({
       olho: null, // payload decifrado
       olhoEstado: "ausente", // ausente | carregando | pronto | nunca | erro
-      olhoDoCache: false, // veio da cópia do service worker (offline/sessão vencida)
-      olhoGravadaEm: null,
-      olhoSemEfeitoAberto: false,
     });
     let emVoo = null;
     let cifraDecifrada = null;
     let geracao = 0; // sobe a cada bloqueio
+    let ouvindo = false; // o ouvinte de volta ao app é ligado uma vez
 
     return {
       ...inicial(),
@@ -94,9 +88,19 @@
         geracao++; // a busca em voo de antes do bloqueio não grava mais nada
       },
 
-      // Chamado no desbloqueio (sem await: nada da 1ª pintura depende dele) e ao
-      // entrar em #olho. Uma busca por vez; erro de rede deixa o que já havia.
+      // Chamado no desbloqueio (sem await: nada da 1ª pintura depende dele) e no
+      // "Tentar de novo" da aba Olho. Uma busca por vez; erro de rede deixa o
+      // que já havia.
       olhoCarregar() {
+        // 7a.CT.2: sem a tela #olho (que rebuscava a cada entrada), a volta ao
+        // app é o que traz a rodada nova a uma sessão que ficou aberta, como
+        // na reserva. Sem isso o Hoje e a Alocação ficariam com o payload velho.
+        if (!ouvindo) {
+          ouvindo = true;
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible" && this.segredo) this.olhoCarregar();
+          });
+        }
         if (!this.segredo) return Promise.resolve();
         if (emVoo) return emVoo;
         const minha = geracao;
@@ -108,17 +112,12 @@
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const corpo = await r.json();
             if (!vale()) return;
-            const doCache = r.headers.get("x-olho-cache") === "1";
             if (typeof corpo?.cifra !== "string" || !corpo.cifra) {
               // KV sem chave: a rotina ainda não publicou nada.
               if (!this.olho) this.olhoEstado = "nunca";
               return;
             }
-            // Só a cópia que decifrou muda a idade mostrada.
-            if (await this._olhoDecifrar(corpo.cifra, vale)) {
-              this.olhoDoCache = doCache;
-              this.olhoGravadaEm = corpo.gravada_em ?? null;
-            }
+            await this._olhoDecifrar(corpo.cifra, vale);
           } catch {
             if (vale() && !this.olho) this.olhoEstado = "erro";
           } finally {
@@ -166,10 +165,22 @@
         return this.olhoAlertas("tese_sob_ameaca").filter((a) => !a.examinado);
       },
 
-      // Raio-X: só existe com tese sob ameaça não examinada (D1).
-      olhoLinhaRaiox() {
-        const n = this.olhoAmeacasPendentes().length;
-        return n ? `${n} ${n === 1 ? "tese sob ameaça" : "teses sob ameaça"}` : "";
+      // 7a.CT.2: tickers com tese sob ameaça não examinada, sem repetição, na
+      // ordem do payload. É o que o Hoje lista e o que a Alocação marca;
+      // alerta "observar" não entra (aparece na tela do ativo).
+      olhoTickersSobAmeaca() {
+        return [...new Set(this.olhoAmeacasPendentes().map((a) => a.ticker).filter(Boolean))];
+      },
+
+      olhoTemAmeacaPendente(ticker) {
+        return !!ticker && this.olhoAmeacasPendentes().some((a) => a.ticker === ticker);
+      },
+
+      // A linha de vigília parada do Hoje (sem link). "" com a vigília em dia.
+      olhoLinhaParada() {
+        const u = this.olhoUltima();
+        if (!u || !this.olhoAtrasado()) return "";
+        return `A vigília está parada: última leitura em ${ddmm(u.data)}, há ${diasEntre(u.data, hojeIso())} dias.`;
       },
 
       olhoUltima() {
@@ -189,25 +200,8 @@
         return `A vigília está parada: a última leitura foi em ${ddmm(u.data)}, há ${dias} dias. Nada lido depois disso aparece aqui.`;
       },
 
-      olhoAvisoCache() {
-        if (!this.olhoDoCache) return "";
-        const t = this.olhoGravadaEm ? new Date(this.olhoGravadaEm) : null;
-        // `gravada_em` é UTC; o dia mostrado é o do aparelho (gravação às 22h BRT é do mesmo dia).
-        const quando = t && !Number.isNaN(t.getTime()) ? ddmm(hojeIso(t)) : "";
-        return quando ? `Sem conexão: mostrando a vigília guardada em ${quando}.` : "Sem conexão: mostrando a última vigília guardada.";
-      },
-
       olhoPrimeiraVigilia() {
         return `A primeira vigília roda na segunda ${ddmm(proximaSegunda())}.`;
-      },
-
-      olhoCabecalho() {
-        const u = this.olhoUltima();
-        if (!u) return "";
-        const partesTxt = [`Última vigília ${diaDaSemana(u.data)} ${ddmm(u.data)}`];
-        if (Number.isFinite(u.vigiados)) partesTxt.push(plural(u.vigiados, "ativo", "ativos"));
-        if (Number.isFinite(u.lidos)) partesTxt.push(plural(u.lidos, "documento lido", "documentos lidos"));
-        return partesTxt.join(" · ");
       },
 
       // Uma entrada por fonte, na ordem fixa; `ok` curto, o resto com o que deixou
@@ -235,44 +229,14 @@
         return Object.values(v).filter((x) => x === f).length;
       },
 
-      olhoSemNovidade() {
-        const u = this.olhoUltima();
-        return !!u && Number(u.novidades) === 0 && this.olhoAlertas().length === 0;
-      },
-
-      olhoFraseSemNovidade() {
-        const u = this.olhoUltima();
-        const n = u && Number.isFinite(u.vigiados) ? plural(u.vigiados, "ativo vigiado", "ativos vigiados") : "Ativos vigiados";
-        return `${n}, nada novo.`;
-      },
-
-      olhoFila() {
-        const n = Number((this.olho && this.olho.fila) || 0);
-        return n > 0 ? `${plural(n, "documento ficou", "documentos ficaram")} na fila para a próxima vigília.` : "";
-      },
-
       olhoFalhas(ticker) {
         const f = (this.olho && this.olho.falhas_leitura) || [];
         return ticker ? f.filter((x) => x.ticker === ticker) : f;
       },
 
-      olhoSemEfeitoTotal() {
-        const s = (this.olho && this.olho.sem_efeito_por_ticker) || {};
-        return Object.values(s).reduce((a, n) => a + (Number(n) || 0), 0);
-      },
-
-      olhoSemEfeitoLinhas() {
-        const s = (this.olho && this.olho.sem_efeito_por_ticker) || {};
-        return Object.keys(s).sort().map((t) => ({ ticker: t, n: Number(s[t]) || 0 }));
-      },
-
-      olhoSemEfeitoRotulo() {
-        return `${plural(this.olhoSemEfeitoTotal(), "lido", "lidos")} sem efeito`;
-      },
-
       // ── um alerta ─────────────────────────────────────────────────────
 
-      // Data de entrega e categoria (o ticker vai à parte: link na rota, ausente no dossiê).
+      // Data de entrega e categoria (sem o ticker: a aba já é do ativo).
       olhoMetaSemTicker(a) {
         return [ddmm(a.data_entrega), a.categoria].filter(Boolean).join(" · ");
       },

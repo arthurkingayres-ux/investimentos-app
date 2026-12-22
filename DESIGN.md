@@ -312,7 +312,8 @@ inativo e 700 ativo, indicator de 2px no **topo** da tab, fundo `--tab-bg`
 translúcido, `--tab-bar-height 56px`, safe-area honrada ·
 `.grupo-cab`/`.grupo-cab__linha`/`.faixa` — cabeçalho de grupo fixo com a faixa
 de telas do grupo, a ativa em pílula opaca de raio 999px, rolagem horizontal sem
-barra e sem quebra de linha, posicionada por `scrollLeft` · `.faixa-ativo` — a
+barra e sem quebra de linha, posicionada por `scrollLeft`; grupo de uma tela só
+(Carteira, desde a 7a.CT.2) mostra o cabeçalho sem a faixa · `.faixa-ativo` — a
 mesma faixa nas três abas de um ativo (Posição · Tese · Olho, 7a.CT.1), sob o `.breadcrumb` ("←" + ticker em
 `.eyebrow--accent`) · `.eyebrow` — a voz de abertura de tela.
 
@@ -322,14 +323,17 @@ em `--num-poster` mono e delta em pill plana; quatro facetas cicláveis por toqu
 bloco "Últimos 7 dias", com decomposição de três linhas e as listas de compras,
 vendas e proventos · `.r7d-movers`, as três maiores altas e baixas por impacto
 em R$ na semana, com grifo · `.pede-atencao`, lista de bordas finas com o que
-pede ação hoje (vigília, relatório novo, notas pendentes), sem card e sem
-contagem animada · `.aporte-bloco`, o último aporte.
+pede ação hoje (uma linha por ativo com tese sob ameaça, levando ao ativo; a
+vigília parada, em texto sem link; notas pendentes; relatório novo), sem card e
+sem contagem animada · `.aporte-bloco`, o último aporte.
 
 **Alocação e aporte** — `.aloca-cat`, accordion por categoria (dot, nome, R$ em
 mono na cor da categoria, chevron, `aria-expanded`/`aria-controls`) ·
 `.aloca-trilho`, barra de progresso com alvo e etiqueta · faixa de tolerância com
 os três estados (abaixo, na faixa, acima) · `.aloca-grifo`, deep-link para o
-aporte com preset · `.aporte-chips`/`.aporte-input`, o simulador vivo, com o valor
+aporte com preset · `.aloca-ameaca`, a marca "▲ tese sob ameaça" ao lado do
+ticker (glifo, texto e âmbar) · `.aloca-fora`, o bloco final "Fora da política",
+com as posições que não estão em nenhuma categoria · `.aporte-chips`/`.aporte-input`, o simulador vivo, com o valor
 em `--num-poster-lg` mono · `.aporte-grifo`, o plano em uma frase · seleção de
 mercado.
 
@@ -372,10 +376,13 @@ editorial e no seletor de meses · `.rel-selo`, com glifo, texto e cor ·
 tese · `.dossie-pede-revisao` quando a tese **sem plantio** pede revisão ·
 aba Tese (7a.CT.1): `.dossie-visao` com a lista numerada e `.dossie-plantio`,
 `details.dossie-recolhido` para Adendos e Resumo do ano · aba Olho:
-`section.dossie-vigilia` ("O que o Olho acompanha") e o diário (`.dossie-tl`).
+`section.dossie-vigilia` ("O que o Olho acompanha") e o diário (`.dossie-tl`);
+com o payload do Olho indisponível a aba continua, e a seção vira a frase de
+erro com "Tentar de novo" (`.olho-tentar`).
 
-**Vigília e reserva** — `.tela-olho`, com cabeçalho de estado da rodada e os
-graus em forma mais texto · a reserva de emergência, que fica **fora** do hero e
+**Olho e reserva** — o Olho não tem tela própria (7a.CT.2): mora na aba Olho de
+cada ativo, com os graus em forma mais texto, e aparece no Hoje, na Alocação e
+numa linha de texto no índice do Diagnóstico · a reserva de emergência, que fica **fora** do hero e
 não é somada a número nenhum da carteira · o bloco de notas pendentes.
 
 **Comuns** — `.card` (aninhamento de no máximo dois níveis) · `.grifo`

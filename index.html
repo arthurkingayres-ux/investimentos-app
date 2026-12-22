@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=105">
+  <link rel="stylesheet" href="css/app.css?v=106">
   <script src="js/vendor/echarts.min.js?v=40"></script>
   <script src="js/echarts-theme.js?v=42"></script>
   <script src="js/crypto.js?v=64"></script>
@@ -16,12 +16,12 @@
   <script src="js/transitions.js?v=41"></script>
   <script src="js/aportar.js?v=42"></script>
   <script src="js/comite.js?v=12"></script>
-  <script src="js/olho.js?v=1"></script>
+  <script src="js/olho.js?v=2"></script>
   <script src="js/reserva.js?v=1"></script>
   <script src="js/conferencia.js?v=1"></script>
   <script src="js/retorno.js?v=2"></script>
-  <script src="js/navegacao.js?v=8"></script>
-  <script src="js/app.js?v=112"></script>
+  <script src="js/navegacao.js?v=9"></script>
+  <script src="js/app.js?v=113"></script>
   <script defer src="js/vendor/alpine.min.js?v=40"></script>
   <script src="js/sw-update.js?v=2"></script>
 </head>
@@ -51,12 +51,15 @@
             <span aria-hidden="true" x-text="tema === 'dark' ? '☀' : '☾'"></span>
           </button>
         </div>
-        <nav class="faixa" :aria-label="'Telas de ' + (grupoAtual ? grupoAtual.rotulo : '')">
-          <template x-for="t in (grupoAtual ? grupoAtual.telas : [])" :key="t.hash">
-            <a :href="t.hash" :aria-current="t.rota === rota ? 'page' : null"
-               @click.prevent="irParaTela(t.hash)" x-text="t.rotulo"></a>
-          </template>
-        </nav>
+        <!-- 7a.CT.2: grupo de uma tela só (Carteira) não tem faixa, como a do ativo. -->
+        <template x-if="grupoAtual && grupoAtual.telas.length > 1">
+          <nav class="faixa" :aria-label="'Telas de ' + (grupoAtual ? grupoAtual.rotulo : '')">
+            <template x-for="t in (grupoAtual ? grupoAtual.telas : [])" :key="t.hash">
+              <a :href="t.hash" :aria-current="t.rota === rota ? 'page' : null"
+                 @click.prevent="irParaTela(t.hash)" x-text="t.rotulo"></a>
+            </template>
+          </nav>
+        </template>
       </header>
     </template>
 
@@ -221,7 +224,7 @@
         <!-- 7a.CC.2 — Pede atenção (spec 7a.CC §5.6, D1): logo abaixo do hero e
              antes dos "Últimos 7 dias". Lista de bordas finas
              (família do índice do Diagnóstico), sem card; cada linha leva à tela
-             do assunto. Ordem fixa: Vigília, Notas pendentes, Relatório novo.
+             do assunto. Ordem fixa: teses sob ameaça (uma linha por ativo), vigília parada, notas pendentes, relatório novo.
              x-if: sem item o bloco não existe (nem título, nem espaço). -->
         <template x-if="pedeAtencao.length">
           <section class="pede-atencao" data-testid="pede-atencao" aria-labelledby="pede-atencao-titulo">
@@ -229,11 +232,20 @@
             <ul class="pede-atencao__lista">
               <template x-for="item in pedeAtencao" :key="item.chave">
                 <li>
-                  <a class="pede-atencao__linha" :class="'pede-atencao__linha--' + item.chave"
-                     :href="item.href" :data-testid="'pede-atencao-' + item.chave">
-                    <span class="pede-atencao__texto"><template x-if="item.chave === 'vigilia'"><span class="olho-glifo" aria-hidden="true">▲</span></template><span x-text="item.texto"></span></span>
-                    <span class="pede-atencao__chevron" aria-hidden="true">›</span>
-                  </a>
+                  <template x-if="item.href">
+                    <a class="pede-atencao__linha" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
+                       :href="item.href" :data-testid="'pede-atencao-' + item.chave">
+                      <span class="pede-atencao__texto"><template x-if="item.tipo === 'vigilia'"><span class="olho-glifo" aria-hidden="true">▲</span></template><span x-text="item.texto"></span></span>
+                      <span class="pede-atencao__chevron" aria-hidden="true">›</span>
+                    </a>
+                  </template>
+                  <!-- 7a.CT.2: item sem destino (vigília parada) é texto, não link. -->
+                  <template x-if="!item.href">
+                    <p class="pede-atencao__linha pede-atencao__linha--sem-link" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
+                       :data-testid="'pede-atencao-' + item.chave">
+                      <span class="pede-atencao__texto"><span x-text="item.texto"></span></span>
+                    </p>
+                  </template>
                 </li>
               </template>
             </ul>
@@ -739,6 +751,7 @@
                         <template x-for="linha in gruposCategoria(cat)[grupo]" :key="linha.ticker">
                           <a class="aloca-ativo" :href="'#ativo/' + linha.ticker">
                             <span class="aloca-ativo__ticker" x-text="linha.ticker"></span>
+                            <template x-if="olhoTemAmeacaPendente(linha.ticker)"><span class="aloca-ameaca"><span class="olho-glifo" aria-hidden="true">▲</span> tese sob ameaça</span></template>
                             <template x-if="linha.cesta">
                               <span class="aloca-ativo__cesta" x-text="linha.cesta"></span>
                             </template>
@@ -759,7 +772,7 @@
                       </h2>
                       <div class="aloca-etqs">
                         <template x-for="tk in gruposCategoria(cat).naFaixa" :key="tk">
-                          <a class="aloca-etq" :href="'#ativo/' + tk"><span class="aloca-etq__ticker" x-text="tk"></span></a>
+                          <a class="aloca-etq" :href="'#ativo/' + tk"><span class="aloca-etq__ticker" x-text="tk"></span><template x-if="olhoTemAmeacaPendente(tk)"><span class="aloca-ameaca"><span class="olho-glifo" aria-hidden="true">▲</span> tese sob ameaça</span></template></a>
                         </template>
                       </div>
                     </section>
@@ -775,6 +788,7 @@
                         <template x-for="s in gruposCategoria(cat).semAlvo" :key="s.ticker">
                           <a class="aloca-etq aloca-etq--apagada" :href="'#ativo/' + s.ticker">
                             <span class="aloca-etq__ticker" x-text="s.ticker"></span>
+                            <template x-if="olhoTemAmeacaPendente(s.ticker)"><span class="aloca-ameaca"><span class="olho-glifo" aria-hidden="true">▲</span> tese sob ameaça</span></template>
                             <span class="aloca-etq__motivo" x-text="s.motivo"></span>
                           </a>
                         </template>
@@ -786,6 +800,21 @@
             </article>
           </template>
         </div>
+
+        <!-- 7a.CT.2 (spec 7a.CT §5.5): posição que não está em nenhuma categoria
+             da política. Sem a lista de ativos, é por aqui que ela se alcança. -->
+        <template x-if="posicoesForaDaPolitica.length">
+          <section class="aloca-fora" data-testid="aloca-fora" aria-labelledby="aloca-fora-titulo">
+            <h2 class="aloca-fora__titulo" id="aloca-fora-titulo">Fora da política</h2>
+            <template x-for="p in posicoesForaDaPolitica" :key="p.ticker">
+              <a class="aloca-ativo" :href="'#ativo/' + p.ticker">
+                <span class="aloca-ativo__ticker" x-text="p.ticker"></span>
+                <template x-if="olhoTemAmeacaPendente(p.ticker)"><span class="aloca-ameaca"><span class="olho-glifo" aria-hidden="true">▲</span> tese sob ameaça</span></template>
+                <span class="aloca-ativo__rs" x-text="formatBrl(p.valor_mercado_brl)"></span>
+              </a>
+            </template>
+          </section>
+        </template>
 
         <!-- 7a.BG.1 / 7a.BK.1: rodapé de reconciliação, logo depois da lista.
              Os cartões somam 100% da carteira (sem a cripto); esta linha
@@ -1266,35 +1295,6 @@
         </div>
 
         <div id="patrimonio-grafico" class="chart-rent" aria-label="Evolução de patrimônio e aportes"></div>
-      </section>
-
-      <!-- ── Tela #/carteira/ativos (7a.CC.2) ─────────────────────────── -->
-      <!-- Tela-membro de Carteira (spec 7a.CC §5.8): todas as posições, uma linha
-           por ativo, link para #ativo/:ticker. Sem "% da carteira" (o payload não
-           traz esse número). A posição Cripto aparece: é posição. -->
-      <section class="tela-detalhes tela-ativos" x-show="rota === 'ativos'"
-        x-transition:enter.opacity.duration.220ms
-        x-cloak>
-        <h1 class="sr-only">Ativos</h1>
-        <template x-if="!ativosLista.length">
-          <p class="ativos-vazio">Nenhum ativo por aqui ainda.</p>
-        </template>
-        <template x-if="ativosLista.length">
-          <ul class="ativos-lista">
-            <template x-for="p in ativosLista" :key="p.ticker">
-              <li>
-                <a class="ativos-linha" data-testid="ativos-linha" :href="'#ativo/' + p.ticker">
-                  <span class="ativos-id">
-                    <span class="flag" aria-hidden="true" x-text="bandeiraDaPosicao(p)"></span>
-                    <span class="ativos-ticker" data-testid="ativos-ticker" x-text="p.ticker"></span>
-                    <span class="ativos-classe" x-text="p.classe"></span>
-                  </span>
-                  <span class="ativos-valor" x-text="formatBrl(p.valor_mercado_brl)"></span>
-                </a>
-              </li>
-            </template>
-          </ul>
-        </template>
       </section>
 
       <!-- ── Tela #/raiox/reserva (7a.CC.2) ───────────────────────────── -->
@@ -1955,15 +1955,15 @@
                 </template>
               </ol>
             </nav>
-            <!-- 7a.BX.4: entrada permanente para a vigília do Olho. Fora da lista
-                 numerada de propósito: não é uma das perguntas lidas em ordem. -->
-            <a class="diag-indice__olho" href="#olho" data-testid="diag-indice-olho">
+            <!-- 7a.BX.4: o estado da vigília do Olho. Fora da lista numerada de
+                 propósito: não é uma das perguntas lidas em ordem. 7a.CT.2: é
+                 texto, não link (a tela da Vigília saiu; o Olho mora em cada ativo). -->
+            <p class="diag-indice__olho" data-testid="diag-indice-olho">
               <span class="diag-indice__corpo">
                 <span class="diag-indice__pergunta">O Olho: aconteceu algo com as empresas?</span>
                 <span class="diag-indice__estado" x-text="olhoEstadoIndice()"></span>
               </span>
-              <span class="diag-indice__chevron" aria-hidden="true">›</span>
-            </a>
+            </p>
             <p class="diag-indice__caminho" data-testid="diag-indice-caminho"><strong>O caminho.</strong> A primeira pergunta olha quanto a carteira balançou. A segunda separa o resultado: o plano, o desvio do plano e os ativos escolhidos. A terceira pergunta se essas escolhas são habilidade ou sorte. A quarta olha o momento dos seus aportes. A quinta olha como a carteira está montada e quanto custam os fundos. Cada uma explica, por dentro, como ler a conta.</p>
             <p class="diag-indice__nota">Cada linha resume a janela desde o início. A conta, as outras janelas e os escopos ficam dentro de cada pergunta.</p>
             <p class="diag-aviso">Rentabilidade passada não garante rentabilidade futura.</p>
@@ -3024,124 +3024,6 @@
              markup apagado fica no histórico do git. -->
       </section>
 
-      <!-- ── Tela #olho: a vigília (7a.BX.4, spec 7a.BX §13.1) ──────────────
-           Tela-membro de Carteira (7a.CC). Estado da última rodada, depois os alertas
-           agrupados por grau (ameaça, observar), os mais recentes primeiro; os
-           "sem efeito" numa linha de contagem recolhida. Só leitura. -->
-      <section class="tela-detalhes tela-olho" x-show="rota === 'olho'"
-        x-transition:enter.opacity.duration.220ms
-        aria-labelledby="olho-titulo" x-cloak>
-        <h1 class="sr-only" id="olho-titulo">O Olho</h1>
-        <template x-if="rota === 'olho'">
-          <div class="olho-corpo">
-            <p class="olho-ajuda">O Olho leu, na fonte oficial, o que saiu de novo sobre cada empresa com tese e confrontou com o que quebraria a tese.</p>
-
-            <template x-if="olhoAvisoCache()">
-              <p class="olho-aviso" data-testid="olho-cache" x-text="olhoAvisoCache()"></p>
-            </template>
-            <template x-if="olhoAtrasado()">
-              <p class="olho-aviso olho-aviso--atraso" data-testid="olho-atraso" x-text="olhoAvisoAtraso()"></p>
-            </template>
-
-            <template x-if="olhoEstado === 'carregando' || olhoEstado === 'ausente'">
-              <p class="olho-vazio" data-testid="olho-carregando">Abrindo a vigília.</p>
-            </template>
-            <template x-if="olhoEstado === 'erro'">
-              <div class="olho-vazio" data-testid="olho-erro">
-                <p>Não foi possível abrir a vigília agora.</p>
-                <button type="button" class="olho-tentar" @click="olhoCarregar()">Tentar de novo</button>
-              </div>
-            </template>
-            <template x-if="olhoEstado === 'nunca'">
-              <p class="olho-vazio" data-testid="olho-nunca" x-text="olhoPrimeiraVigilia()"></p>
-            </template>
-
-            <template x-if="olhoEstado === 'pronto'">
-              <div>
-                <div class="olho-estado" data-testid="olho-estado">
-                  <p class="olho-estado__rodada" x-text="olhoCabecalho()"></p>
-                  <ul class="olho-fontes" aria-label="Fontes desta vigília">
-                    <template x-for="f in olhoFontes()" :key="f.fonte">
-                      <li :class="{ 'is-fora': !f.ok }" :data-fonte="f.fonte" x-text="f.texto"></li>
-                    </template>
-                  </ul>
-                  <template x-if="olhoFila()">
-                    <p class="olho-estado__fila" data-testid="olho-fila" x-text="olhoFila()"></p>
-                  </template>
-                </div>
-
-                <template x-if="olhoSemNovidade()">
-                  <p class="olho-nada" data-testid="olho-sem-novidade" x-text="olhoFraseSemNovidade()"></p>
-                </template>
-
-                <template x-for="grau in ['tese_sob_ameaca', 'observar']" :key="grau">
-                  <template x-if="olhoAlertas(grau).length">
-                    <section class="olho-grupo" :data-grau="grau" :aria-label="olhoGrau(grau).rotulo">
-                      <h2 class="olho-grupo__titulo">
-                        <span class="olho-glifo" aria-hidden="true" x-text="olhoGrau(grau).glifo"></span>
-                        <span x-text="olhoGrau(grau).rotulo"></span>
-                      </h2>
-                      <ol class="olho-lista">
-                        <template x-for="a in olhoAlertas(grau)" :key="a.chave">
-                        <li class="olho-alerta" :data-grau="a.grau" :data-chave="a.chave" :aria-label="olhoRotuloAlerta(a)">
-                          <p class="olho-alerta__meta">
-                            <a class="olho-alerta__ticker" :href="'#/dossie/' + a.ticker" x-text="a.ticker"></a>
-                            <span class="olho-alerta__data" x-text="olhoMetaSemTicker(a)"></span>
-                          </p>
-                          <a class="olho-alerta__titulo" :href="a.url" target="_blank" rel="noopener noreferrer" x-text="a.titulo || 'Documento na fonte oficial'"></a>
-                          <p class="olho-alerta__motivo" x-text="a.motivo"></p>
-                          <template x-if="a.trecho">
-                            <blockquote class="olho-trecho"><p x-text="'“' + a.trecho + '”'"></p></blockquote>
-                          </template>
-                          <p class="olho-alerta__estado" :class="{ 'is-examinado': a.examinado }" x-text="olhoEstadoAlerta(a)"></p>
-                        </li>
-                        </template>
-                      </ol>
-                    </section>
-                  </template>
-                </template>
-
-                <template x-if="olhoFalhas().length">
-                  <section class="olho-grupo olho-falhas" data-grau="falha_leitura" aria-label="Documentos não lidos">
-                    <h2 class="olho-grupo__titulo">Não foi possível ler</h2>
-                    <ul class="olho-lista">
-                      <template x-for="f in olhoFalhas()" :key="f.chave">
-                        <li class="olho-falha">
-                          <span x-text="f.ticker + ': '"></span>
-                          <a :href="f.url" target="_blank" rel="noopener noreferrer" x-text="f.titulo || f.categoria || 'documento'"></a>
-                        </li>
-                      </template>
-                    </ul>
-                  </section>
-                </template>
-
-                <template x-if="olhoSemEfeitoTotal() > 0">
-                  <div class="olho-sem-efeito">
-                    <button type="button" class="olho-sem-efeito__botao" data-testid="olho-sem-efeito"
-                      :aria-expanded="olhoSemEfeitoAberto ? 'true' : 'false'" aria-controls="olho-sem-efeito-lista"
-                      @click="olhoSemEfeitoAberto = !olhoSemEfeitoAberto">
-                      <span class="olho-glifo" aria-hidden="true">·</span>
-                      <span x-text="olhoSemEfeitoRotulo()"></span>
-                      <span class="olho-sem-efeito__chevron" aria-hidden="true">›</span>
-                    </button>
-                    <template x-if="olhoSemEfeitoAberto">
-                      <ul class="olho-sem-efeito__lista" id="olho-sem-efeito-lista">
-                        <template x-for="l in olhoSemEfeitoLinhas()" :key="l.ticker">
-                          <li>
-                            <a :href="'#/dossie/' + l.ticker" x-text="l.ticker"></a>
-                            <span x-text="l.n === 1 ? '1 documento' : l.n + ' documentos'"></span>
-                          </li>
-                        </template>
-                      </ul>
-                    </template>
-                  </div>
-                </template>
-              </div>
-            </template>
-          </div>
-        </template>
-      </section>
-
       <!-- ── Tela #relatorio (Fase 7a.Q.3) ──────────────────────────────── -->
       <section class="tela-detalhes tela-relatorio" x-show="rota === 'relatorio'"
         x-transition:enter.opacity.duration.220ms
@@ -3560,6 +3442,15 @@
                  da tese, porque é contra ela que cada documento foi lido. O
                  trecho vai em citação tipográfica, NÃO em grifo: o único grifo
                  da tela segue sendo o `quebra_se`. -->
+            <!-- 7a.CT.2: o payload do Olho não carregou. A aba continua (o diário
+                 abaixo vem do dossiê) e a seção diz o que houve, com nova tentativa. -->
+            <template x-if="olhoEstado === 'erro'">
+              <section class="dossie-vigilia" data-testid="ativo-olho-erro" aria-labelledby="ativo-olho-erro-h">
+                <h2 class="dossie-h" id="ativo-olho-erro-h">O que o Olho acompanha</h2>
+                <p class="dossie-vigilia__nota" role="status">Não foi possível carregar o que o Olho acompanha.</p>
+                <button type="button" class="olho-tentar" @click="olhoCarregar()">Tentar de novo</button>
+              </section>
+            </template>
             <template x-if="olhoMostraVigilia(dossieAtual.ticker)">
               <section class="dossie-vigilia" data-testid="dossie-vigilia" aria-labelledby="dossie-vigilia-h">
                 <h2 class="dossie-h" id="dossie-vigilia-h">O que o Olho acompanha</h2>

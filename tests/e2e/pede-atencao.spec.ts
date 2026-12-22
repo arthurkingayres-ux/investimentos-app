@@ -7,7 +7,7 @@ import { payload as olhoPayload, isoDiasAtras, semTransbordo } from "./olho-comu
 // 7a.CC.2 Task CC2.2: o Hoje com "Pede atenção" (spec 7a.CC §5.6, D1). Lista de
 // bordas finas logo abaixo do hero, antes dos "Últimos 7 dias" (o "Ver
 // histórico" saiu na 7a.CE). Três itens, ordem fixa, cada um com a condição que já existia:
-//   Vigília          olhoLinhaRaiox()                         → #olho
+//   Vigília          olhoTickersSobAmeaca(), uma por ativo    → #ativo/<t> (7a.CT.2)
 //   Notas pendentes  conferenciaVisivel()                     → #/raiox/reserva
 //   Relatório novo   relUltimoMes && !mesLido(relUltimoMes)   → #/raiox/relatorio
 // Sem item, o bloco não existe no DOM. Fixtures SINTÉTICAS: o Olho é a fixture
@@ -97,10 +97,12 @@ async function tudoChegou(page: Page) {
 }
 
 const bloco = (page: Page) => page.locator(".raiox").getByTestId("pede-atencao");
-const linha = (page: Page, chave: string) => page.locator(".raiox").getByTestId("pede-atencao-" + chave);
+// 7a.CT.2: a vigília é uma linha POR ATIVO sob ameaça (a fixture tem um, EMPR3).
+const ID: Record<string, string> = { vigilia: "vigilia:EMPR3" };
+const linha = (page: Page, chave: string) => page.locator(".raiox").getByTestId("pede-atencao-" + (ID[chave] ?? chave));
 
 const ESPERADO: Record<keyof Condicoes, { texto: RegExp; href: string }> = {
-  vigilia: { texto: /^\s*▲\s*1 tese sob ameaça\s*›\s*$/, href: "#olho" },
+  vigilia: { texto: /^\s*▲\s*EMPR3: tese sob ameaça\s*›\s*$/, href: "#ativo/EMPR3" },
   notas: { texto: /^\s*2 pendentes\s*›\s*$/, href: "#/raiox/reserva" },
   relatorio: { texto: /^\s*Relatório de Maio 2026 saiu\s*›\s*$/, href: "#/raiox/relatorio" },
 };
@@ -153,20 +155,20 @@ test.describe("Pede atenção: as três verdadeiras", () => {
     const linhas = bloco(page).locator("a.pede-atencao__linha");
     await expect(linhas).toHaveCount(3);
     expect(await linhas.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid"))))
-      .toEqual(["pede-atencao-vigilia", "pede-atencao-notas", "pede-atencao-relatorio"]);
+      .toEqual(["pede-atencao-vigilia:EMPR3", "pede-atencao-notas", "pede-atencao-relatorio"]);
     for (const chave of ["vigilia", "notas", "relatorio"] as const) {
       await expect(linha(page, chave)).toHaveText(ESPERADO[chave].texto);
       expect((await linha(page, chave).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await bloco(page).innerText()).not.toMatch(/—|–/);
-    // O glifo é decorativo: o texto acessível é o de olhoLinhaRaiox().
+    // O glifo é decorativo: o texto acessível é "<ticker>: tese sob ameaça".
     await expect(linha(page, "vigilia").locator(".olho-glifo")).toHaveAttribute("aria-hidden", "true");
     // Lista de verdade, para o leitor de tela anunciar quantos são.
     await expect(bloco(page).locator("ul > li")).toHaveCount(3);
   });
 
   for (const [chave, destino] of [
-    ["vigilia", ".tela-olho"], ["notas", ".tela-reserva"], ["relatorio", ".tela-relatorio"],
+    ["vigilia", ".tela-ativo"], ["notas", ".tela-reserva"], ["relatorio", ".tela-relatorio"],
   ] as const) {
     test(`destino de ${chave}: ${ESPERADO[chave].href}`, async ({ page }) => {
       await abrir(page, TODAS);

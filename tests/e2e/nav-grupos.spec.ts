@@ -1,7 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import path from "path";
 import fs from "fs";
-import { abrirOlho } from "./olho-comum";
 
 // Fase 7a.CC.1 — navegação em dois níveis: cinco grupos na barra de baixo e,
 // no topo, o cabeçalho do grupo com a faixa das telas dele. Fixtures: as
@@ -63,7 +62,9 @@ const barraAtiva = (page: Page) => page.locator('.tab-bar [aria-current="page"]'
 const faixaAtiva = (page: Page) => page.locator('.grupo-cab nav [aria-current="page"]');
 
 // §3 da spec, com o grupo e o item da faixa do §5.1 (CC.1: sem telas novas).
-const MEMBROS: [string, string, string][] = [
+// 7a.CT.2: a Carteira tem uma tela só (a Alocação) e por isso não tem faixa
+// (rótulo null); `#/carteira/ativos` e `#olho` redirecionam para ela.
+const MEMBROS: [string, string, string | null][] = [
   ["", "raiox", "Hoje"],
   ["#/raiox/chart", "raiox", "Histórico"],
   ["#/raiox/reserva", "raiox", "Reserva"],
@@ -72,10 +73,10 @@ const MEMBROS: [string, string, string][] = [
   ["#proventos", "retorno", "Proventos"],
   ["#/proventos/dy", "retorno", "DY"],
   ["#/raiox/renda", "retorno", "Renda"],
-  ["#alocacao", "carteira", "Alocação"],
-  ["#/carteira/ativos", "carteira", "Ativos"],
-  ["#politica", "carteira", "Alocação"],
-  ["#olho", "carteira", "Vigília"],
+  ["#alocacao", "carteira", null],
+  ["#/carteira/ativos", "carteira", null],
+  ["#politica", "carteira", null],
+  ["#olho", "carteira", null],
   ["#/raiox/diagnostico", "analise", "Diagnóstico"],
   ["#/raiox/projecao", "analise", "Projeção"],
   ["#/raiox/relatorio", "analise", "Relatório"],
@@ -86,7 +87,7 @@ const MEMBROS: [string, string, string][] = [
 ];
 
 // Push aberto direto (sem origem): ativo/dossiê acendem a Carteira (o "←"
-// leva a Carteira › Ativos, regra da CC.2), capítulos do Diagnóstico acendem a
+// leva à Alocação, 7a.CT.2), capítulos do Diagnóstico acendem a
 // Análise.
 const PUSHES: [string, string][] = [
   ["#ativo/HGLG11", "carteira"],
@@ -117,9 +118,17 @@ test.describe("7a.CC.1 — mapa hash → grupo/tela (barra)", () => {
 
 test.describe("7a.CC.1 — mapa hash → grupo/tela (faixa)", () => {
   for (const [hash, grupo, rotulo] of MEMBROS) {
-    test(`membro ${hash || "#"} acende ${rotulo} na faixa`, async ({ page }) => {
+    test(`membro ${hash || "#"} ${rotulo ? "acende " + rotulo + " na faixa" : "abre a Alocação, sem faixa"}`, async ({ page }) => {
       await entrar(page, hash);
       await expect(page.locator(".grupo-cab")).toBeVisible();
+      if (rotulo === null) {
+        await expect(page.locator(".tela-alocacao")).toBeVisible();
+        expect(await hashAgora(page)).toBe("#alocacao");
+        await expect(page.locator(".grupo-cab .eyebrow")).toHaveText("Carteira");
+        await expect(page.locator(".grupo-cab nav")).toHaveCount(0);
+        await expect(barraAtiva(page)).toHaveAttribute("data-tab", grupo);
+        return;
+      }
       await expect(faixaAtiva(page)).toHaveCount(1);
       await expect(faixaAtiva(page)).toHaveText(rotulo);
       await expect(barraAtiva(page)).toHaveAttribute("data-tab", grupo);
@@ -148,10 +157,13 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 
-async function abrirMembro(page: Page, hash: string, rotulo: string) {
+async function abrirMembro(page: Page, hash: string, rotulo: string | null) {
   if (hash === "") await page.locator('.tab-bar a[data-tab="raiox"]').click();
   else await irPara(page, hash);
-  await expect(faixaAtiva(page)).toHaveText(rotulo);
+  if (rotulo === null) {
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
+    await expect(page.locator(".grupo-cab nav")).toHaveCount(0);
+  } else await expect(faixaAtiva(page)).toHaveText(rotulo);
 }
 
 test.describe("7a.CC.1 — faixa", () => {
@@ -165,6 +177,13 @@ test.describe("7a.CC.1 — faixa", () => {
         const doc = await page.evaluate(() => ({
           sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
         expect(doc.sw, `rolagem lateral em ${hash || "#"}`).toBe(doc.cw);
+        await expect(page.locator('.tab-bar [aria-current="page"]')).toHaveCount(1);
+        if (rotulo === null) {
+          // Carteira: sem faixa; só a barra tem alvo de toque aqui.
+          const barra = await page.locator(".tab-bar a").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+          expect(Math.min(...barra)).toBeGreaterThanOrEqual(44);
+          continue;
+        }
         // A faixa rola sozinha até a tela ativa (Retorno › Renda em 320px).
         await expect.poll(() => page.evaluate(() => {
           const nav = document.querySelector(".grupo-cab nav")!.getBoundingClientRect();
@@ -193,12 +212,11 @@ test.describe("7a.CC.1 — rótulos", () => {
     expect(hrefs).toEqual(["#rentabilidade", "#proventos", "#/proventos/dy", "#/raiox/renda"]);
   });
 
-  test("faixa de Carteira: Alocação, Ativos, Vigília, com links reais", async ({ page }) => {
+  test("Carteira tem uma tela só: o cabeçalho do grupo aparece, sem faixa", async ({ page }) => {
     await entrar(page, "#alocacao");
-    await expect(page.locator(".grupo-cab nav a")).toHaveText(["Alocação", "Ativos", "Vigília"]);
-    await expect(page.locator(".grupo-cab nav")).toHaveAttribute("aria-label", "Telas de Carteira");
-    const hrefs = await page.locator(".grupo-cab nav a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    expect(hrefs).toEqual(["#alocacao", "#/carteira/ativos", "#olho"]);
+    await expect(page.locator(".grupo-cab")).toBeVisible();
+    await expect(page.locator(".grupo-cab .eyebrow")).toHaveText("Carteira");
+    await expect(page.locator(".grupo-cab nav")).toHaveCount(0);
   });
 });
 
@@ -393,24 +411,23 @@ test.describe("7a.CC.1 — voltar por origem", () => {
 });
 
 test.describe("7a.CC.2 — deep link sem origem (regra definitiva)", () => {
-  test("#ativo direto: ← cai em Carteira › Ativos, com Carteira acesa", async ({ page }) => {
+  test("#ativo direto: ← cai na Alocação, com Carteira acesa", async ({ page }) => {
     await entrar(page, "#ativo/HGLG11");
     await expect(page.locator(".tela-ativo")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
     await botaoVoltar(page).click();
-    expect(await hashAgora(page)).toBe("#/carteira/ativos");
-    await expect(page.locator(".tela-ativos")).toBeVisible();
+    expect(await hashAgora(page)).toBe("#alocacao");
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
-    await expect(faixaAtiva(page)).toHaveText("Ativos");
   });
 
-  test("#/dossie direto: ← cai em Carteira › Ativos, com Carteira acesa", async ({ page }) => {
+  test("#/dossie direto: ← cai na Alocação, com Carteira acesa", async ({ page }) => {
     await entrar(page, "#/dossie/HGLG11");
     await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
     await botaoVoltar(page).click();
-    expect(await hashAgora(page)).toBe("#/carteira/ativos");
-    await expect(page.locator(".tela-ativos")).toBeVisible();
+    expect(await hashAgora(page)).toBe("#alocacao");
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
   });
 });
@@ -444,19 +461,21 @@ test.describe("7a.CC.1 — memória de grupo", () => {
     await expect(faixaAtiva(page)).toHaveText("Rentabilidade");
   });
 
-  test("push não entra na memória: Vigília → dossiê → Retorno → Carteira cai na Vigília", async ({ page }) => {
-    await abrirOlho(page);
-    await tocarGrupo(page, "carteira");
-    await tocarTela(page, "Vigília");
-    expect(await hashAgora(page)).toBe("#olho");
-    await page.locator(".olho-alerta__ticker").first().click();
-    await expect(page.locator(".tela-dossie")).toBeVisible();
-    expect(await hashAgora(page)).toMatch(/^#\/dossie\//);
+  test("push não entra na memória: Retorno › Renda → ativo → Carteira → Retorno cai em Renda", async ({ page }) => {
+    await entrar(page);
     await tocarGrupo(page, "retorno");
-    expect(await hashAgora(page)).toBe("#rentabilidade");
+    await tocarTela(page, "Renda");
+    expect(await hashAgora(page)).toBe("#/raiox/renda");
+    await expect(faixaAtiva(page)).toHaveText("Renda"); // a rota assentou antes do push
+    await irPara(page, "#ativo/HGLG11");
+    await expect(page.locator(".tela-ativo")).toBeVisible();
     await tocarGrupo(page, "carteira");
-    expect(await hashAgora(page)).toBe("#olho");
-    await expect(faixaAtiva(page)).toHaveText("Vigília");
+    expect(await hashAgora(page)).toBe("#alocacao");
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
+    await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
+    await tocarGrupo(page, "retorno");
+    expect(await hashAgora(page)).toBe("#/raiox/renda");
+    await expect(faixaAtiva(page)).toHaveText("Renda");
   });
 
   test("lock zera a memória e a origem: depois de destravar, Retorno cai em Rentabilidade", async ({ page }) => {

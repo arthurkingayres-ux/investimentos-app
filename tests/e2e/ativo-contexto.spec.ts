@@ -191,10 +191,11 @@ test.describe("7a.CT.1 — Tese e Retorno esperado separados", () => {
 });
 
 test.describe("7a.CC.3 — voltar e grupo", () => {
-  test("Vigília → ativo → Posição → Olho → ← volta à Vigília", async ({ page }) => {
-    await abrirOlho(page, { hash: "#olho" });
-    await expect(page.locator(".tela-olho")).toBeVisible({ timeout: 10_000 });
-    await page.locator(".olho-alerta__ticker", { hasText: "EMPR3" }).first().click();
+  // 7a.CT.2: a tela da Vigília saiu; a origem aqui é a Alocação.
+  test("Alocação → ativo → Posição → Olho → ← volta à Alocação", async ({ page }) => {
+    await abrirOlho(page, { hash: "#alocacao" });
+    await expect(page.locator(".tela-alocacao")).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => (location.hash = "#/dossie/EMPR3"));
     expect(await hashAgora(page)).toBe("#/dossie/EMPR3");
     await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
@@ -206,8 +207,8 @@ test.describe("7a.CC.3 — voltar e grupo", () => {
     await expect(page.locator(".tela-ativo-olho")).toBeVisible();
     await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
     await voltar(page).click();
-    expect(await hashAgora(page)).toBe("#olho");
-    await expect(page.locator(".tela-olho")).toBeVisible();
+    expect(await hashAgora(page)).toBe("#alocacao");
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
   });
 
   test("Hoje → ativo → Tese → ←: volta ao Hoje (a troca de segmento não muda a origem)", async ({ page }) => {
@@ -221,7 +222,7 @@ test.describe("7a.CC.3 — voltar e grupo", () => {
   });
 
   for (const hash of ["#/dossie/EMPR3", "#/ativo/EMPR3/olho"]) {
-    test(`deep link ${hash}: Carteira acesa e ← leva a Carteira › Ativos`, async ({ page }) => {
+    test(`deep link ${hash}: Carteira acesa e ← leva à Alocação`, async ({ page }) => {
       await deepLink(page, hash);
       // Conteúdo, não só a section: no retorno, o bloco de verdade.
       await expect(page.locator(hash.endsWith("/olho")
@@ -229,8 +230,8 @@ test.describe("7a.CC.3 — voltar e grupo", () => {
         : ".tela-dossie .dossie-corpo").first()).toBeVisible({ timeout: 10_000 });
       await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
       await voltar(page).click();
-      expect(await hashAgora(page)).toBe("#/carteira/ativos");
-      await expect(page.locator(".tela-ativos")).toBeVisible();
+      expect(await hashAgora(page)).toBe("#alocacao");
+      await expect(page.locator(".tela-alocacao")).toBeVisible();
       await expect(barraAtiva(page)).toHaveAttribute("data-tab", "carteira");
     });
   }
@@ -288,8 +289,8 @@ test.describe("7a.CC.3 — movimento", () => {
     }), [clicar, tela]);
 
   test("troca de segmento é fade (sem deslocamento); entrar no ativo segue push", async ({ page }) => {
-    await entrar(page, "#/carteira/ativos");
-    await expect(page.locator(".tela-ativos")).toBeVisible();
+    await entrar(page, "#alocacao");
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
     // Controle: entrar no contexto do ativo é push (desloca).
     await page.evaluate(() => {
       const a = document.createElement("a");

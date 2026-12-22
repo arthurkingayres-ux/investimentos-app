@@ -42,7 +42,8 @@ test.describe("Tela #alocacao unificada (7a.E.31)", () => {
     const titulo = page.locator(".tela-alocacao > h1");
     await expect(titulo).toHaveText("Alocação");
     await expect(titulo).toHaveClass(/\bsr-only\b/);
-    await expect(page.locator(".grupo-cab nav [aria-current='page']")).toHaveText("Alocação");
+    // 7a.CT.2: a Carteira tem uma tela só, então o grupo não tem faixa.
+    await expect(page.locator(".grupo-cab nav")).toHaveCount(0);
     // topo não repete patrimônio nem "N categorias" (igual às demais telas)
     await expect(page.locator(".tela-alocacao .aloca-top__valor")).toHaveCount(0);
     await expect(page.locator(".tela-alocacao .aloca-top__sub")).toHaveCount(0);

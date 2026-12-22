@@ -2049,10 +2049,16 @@ document.addEventListener("alpine:init", () => {
     get pedeAtencao() {
       return this.pedeAtencaoItens();
     },
-    // Lista de Carteira › Ativos (§5.8): cópia de json.posicoes por valor de
-    // mercado decrescente, empate por ticker. Getter aqui pelo mesmo motivo.
-    get ativosLista() {
-      return this.ativosOrdenados();
+    // 7a.CT.2 (spec 7a.CT §5.5): posições de `json.posicoes` que não estão em
+    // nenhuma categoria de `json.politica`, na ordem do payload. A regra é a
+    // ausência na política, nunca um ticker fixo. Getter aqui pelo mesmo motivo.
+    get posicoesForaDaPolitica() {
+      const pos = this.json && Array.isArray(this.json.posicoes) ? this.json.posicoes : [];
+      const naPolitica = new Set();
+      for (const c of (this.json && this.json.politica && this.json.politica.categorias) || []) {
+        for (const b of c.buckets || []) for (const a of b.ativos || []) naPolitica.add(a.ticker);
+      }
+      return pos.filter((p) => p && p.ticker && !naPolitica.has(p.ticker));
     },
     fase: "pin",
     rota: "",
@@ -2520,9 +2526,12 @@ document.addEventListener("alpine:init", () => {
         setTimeout(() => this.hidratarPatrimonio(), 0);
         return;
       }
-      if (path === "/carteira/ativos") {
-        // 7a.CC.2: lista plana das posições. Tela-membro de Carteira.
-        this.rota = "ativos";
+      if (path === "/carteira/ativos" || path === "olho") {
+        // 7a.CT.2: a lista de ativos e a tela da Vigília saíram; os hashes
+        // antigos caem na Alocação, como `#politica`. replaceState não dispara
+        // hashchange: sem loop com este handler.
+        history.replaceState(null, "", "#alocacao");
+        this.rota = "alocacao";
         this.tab = this.grupoDaRota(this.rota);
         return;
       }
@@ -2533,8 +2542,7 @@ document.addEventListener("alpine:init", () => {
         setTimeout(() => this.hidratarDY(), 0);
         return;
       }
-      // 7a.R.3.b: dossiê é push alcançado de várias telas (#ativo, Vigília,
-      // Relatório). NÃO reseta `tab` — como `ativo/:ticker`. 7a.CC: o voltar
+      // 7a.R.3.b: dossiê é push alcançado de várias telas (#ativo, Relatório). NÃO reseta `tab` — como `ativo/:ticker`. 7a.CC: o voltar
       // usa a origem do contexto do ativo (origemContexto, js/navegacao.js).
       // Charclass idêntica à de #ativo (16 chars cobrem BR/EUA + sintéticos).
       // 7a.CC.3 (§5.9): `/retorno` é o segmento Retorno esperado, irmão do
@@ -2599,13 +2607,6 @@ document.addEventListener("alpine:init", () => {
         this.tab = this.grupoDaRota(this.rota);
         this.hidratarAportar();
         this.comiteAoAbrir(); // 7a.BW.6: só busca a resposta com motivo (js/comite.js)
-        return;
-      }
-      if (path === "olho") {
-        // 7a.BX.4: a vigília do Olho. 7a.CC: Carteira › Vigília.
-        this.rota = "olho";
-        this.tab = this.grupoDaRota(this.rota);
-        this.olhoCarregar();
         return;
       }
       if (path === "raiox/reserva" || path === "/raiox/reserva") {
@@ -3094,9 +3095,8 @@ document.addEventListener("alpine:init", () => {
     //      entrou nele (origemContexto, gravada por _registrarNavegacao); trocar
     //      de tela dentro do contexto não muda a origem. O grupo aceso volta a
     //      ser o dela, re-derivado por atualizarRota().
-    //   3. Sem origem (deep link direto no push) → Carteira › Ativos, com a
-    //      Carteira acesa (regra definitiva da CC.2, §5.5 item 3; o acendimento
-    //      do grupo é de _registrarNavegacao).
+    //   3. Sem origem (deep link direto no push) → a Alocação, com a Carteira
+    //      acesa (7a.CT.2; o acendimento do grupo é de _registrarNavegacao).
     // Sempre replaceState + atualizarRota(), nunca history.back(): num link
     // compartilhado aberto numa aba com histórico prévio, back sairia do PWA.
     voltar() {
@@ -3104,7 +3104,7 @@ document.addEventListener("alpine:init", () => {
       if (typeof this.rota === "string" && this.rota.startsWith("diag-")) {
         destino = "#/raiox/diagnostico";
       } else if (this.ehContextoDoAtivo(this.rota)) {
-        destino = this.origemContexto || "#/carteira/ativos";
+        destino = this.origemContexto || "#alocacao";
       }
       history.replaceState(null, "", destino && destino !== "#" ? destino : location.pathname);
       this.atualizarRota();

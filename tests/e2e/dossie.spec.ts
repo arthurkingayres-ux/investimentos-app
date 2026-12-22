@@ -370,10 +370,10 @@ test.describe("7a.R.3.b Task 5 — entradas e voltar", () => {
     await expect(page.locator(".tela-relatorio")).toBeVisible();
   });
 
-  test("deep-link sem origem: voltar cai em Carteira › Ativos", async ({ page }) => {
+  test("deep-link sem origem: voltar cai na Alocação", async ({ page }) => {
     // 7a.CC: deep link de verdade (o hash é a 1ª navegação da página). Pelo
     // `autenticar`, a home já teria sido vista e viraria a origem. 7a.CC.2:
-    // sem origem, o "←" do dossiê leva a Carteira › Ativos (antes: #ativo/T).
+    // sem origem, o "←" do dossiê levava a Carteira › Ativos; 7a.CT.2: à Alocação.
     await mockTudo(page);
     await page.addInitScript(() => {
       localStorage.setItem("pin", "123456");
@@ -382,8 +382,8 @@ test.describe("7a.R.3.b Task 5 — entradas e voltar", () => {
     await page.goto("/#/dossie/AMZN");
     await expect(page.locator(".tela-dossie .dossie-corpo")).toBeVisible({ timeout: 10_000 });
     await page.locator(".tela-dossie .breadcrumb button").click();
-    await expect(page).toHaveURL(/#\/carteira\/ativos$/);
-    await expect(page.locator(".tela-ativos")).toBeVisible();
+    await expect(page).toHaveURL(/#alocacao$/);
+    await expect(page.locator(".tela-alocacao")).toBeVisible();
   });
 
   test("índice 404: nenhuma entrada em lugar nenhum", async ({ page }) => {

@@ -98,10 +98,17 @@ export type AbrirOlho = {
   erros?: string[];
   pedidos?: string[]; // recebe a URL de cada GET /olho
   dossies?: Record<string, any>; // ticker -> dossiê em claro que substitui o da fixture
+  portfolio?: (j: any) => void; // 7a.CT.2: ajusta o portfolio sintético da fixture antes de cifrar
 };
 
 export async function abrirOlho(page: Page, o: AbrirOlho = {}) {
-  await page.route("**/portfolio.json.enc", (r) => r.fulfill({ status: 200, body: PORTFOLIO, contentType: "text/plain" }));
+  let corpoPortfolio = PORTFOLIO;
+  if (o.portfolio) {
+    const j = decifrar(PORTFOLIO);
+    o.portfolio(j);
+    corpoPortfolio = cifrar(JSON.stringify(j));
+  }
+  await page.route("**/portfolio.json.enc", (r) => r.fulfill({ status: 200, body: corpoPortfolio, contentType: "text/plain" }));
   await page.route("**/relatorios_index.json.enc", (r) => r.fulfill({ status: 200, body: IDX_REL, contentType: "text/plain" }));
   const idx = JSON.parse(JSON.stringify(IDX_DOSSIES_CLARO));
   idx.dossies.push(

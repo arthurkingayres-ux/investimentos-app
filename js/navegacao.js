@@ -22,7 +22,7 @@
 (function () {
   "use strict";
 
-  // §5.1, verbatim, com Raio-X › Reserva e Carteira › Ativos (CC.2).
+  // §5.1, com Raio-X › Reserva (CC.2).
   // 7a.CH.1: o Aportar passa a ter tres telas -- a Sugestao virou "Simulacao"
   // (so a regra) e a Proposta nasceu com o pedido em andamento e o historico.
   const GRUPOS = [
@@ -38,9 +38,9 @@
       { rota: "renda", hash: "#/raiox/renda", rotulo: "Renda" },
     ] },
     { id: "carteira", rotulo: "Carteira", telas: [
+      // 7a.CT.2: a Carteira tem uma tela só (a faixa do grupo não é desenhada);
+      // a lista de ativos e a tela da Vigília saíram.
       { rota: "alocacao", hash: "#alocacao", rotulo: "Alocação" },
-      { rota: "ativos", hash: "#/carteira/ativos", rotulo: "Ativos" },
-      { rota: "olho", hash: "#olho", rotulo: "Vigília" },
     ] },
     { id: "analise", rotulo: "Análise", telas: [
       { rota: "diagnostico", hash: "#/raiox/diagnostico", rotulo: "Diagnóstico" },
@@ -104,7 +104,9 @@
       // 7a.CT.1 (spec §5.1): segmentos do contexto do ativo, na ordem. Posição
       // sempre; Tese se há dossiê; Olho se há dossiê E a vigília tem o que
       // dizer do ativo (`olhoMostraVigilia` sozinho vale também para ativo
-      // fora da vigília, e daria aba Olho a quem não tem dossiê). Um segmento
+      // fora da vigília, e daria aba Olho a quem não tem dossiê). 7a.CT.2: com
+      // o payload do Olho em erro a aba continua (com "Tentar de novo" dentro
+      // dela), porque o diário do dossiê não depende desse payload. Um segmento
       // só = a faixa não é renderizada (o index.html testa > 1). O Retorno
       // esperado deixou de ser segmento: mora na Posição.
       segmentosDoAtivo(ticker) {
@@ -112,7 +114,7 @@
         const segs = [{ rota: "ativo", rotulo: "Posição", hash: "#ativo/" + ticker }];
         if (this.temDossie(ticker)) {
           segs.push({ rota: "dossie", rotulo: "Tese", hash: "#/dossie/" + ticker });
-          if (this.olhoMostraVigilia(ticker)) {
+          if (this.olhoMostraVigilia(ticker) || this.olhoEstado === "erro") {
             segs.push({ rota: "ativo-olho", rotulo: "Olho", hash: "#/ativo/" + ticker + "/olho" });
           }
         }
@@ -130,13 +132,20 @@
       },
 
       // §5.6: "Pede atenção" no Hoje. Ordem fixa; só entra item cuja condição
-      // já existe (Olho, conferência, relatório não lido). Lista vazia = o bloco
+      // já existe (Olho, conferência, relatório não lido). `tipo` é a classe de
+      // estilo da linha (padrão: a própria chave). Lista vazia = o bloco
       // não existe. Lido pelo getter `pedeAtencao` de js/app.js (o spread do
       // mixin avaliaria um getter daqui uma vez só).
       pedeAtencaoItens() {
         const itens = [];
-        const olho = this.olhoLinhaRaiox();
-        if (olho) itens.push({ chave: "vigilia", texto: olho, href: "#olho" });
+        // 7a.CT.2 (spec 7a.CT §5.4): uma linha por ativo com ameaça pendente,
+        // levando ao ativo; a vigília parada é uma linha sem link (`href`
+        // ausente: o index.html a desenha como texto).
+        for (const t of this.olhoTickersSobAmeaca()) {
+          itens.push({ chave: "vigilia:" + t, tipo: "vigilia", texto: t + ": tese sob ameaça", href: "#ativo/" + t });
+        }
+        const parada = this.olhoLinhaParada();
+        if (parada) itens.push({ chave: "vigilia-parada", tipo: "vigilia", texto: parada });
         if (this.conferenciaVisivel()) {
           itens.push({ chave: "notas", texto: this.conferenciaContagemTexto(), href: "#/raiox/reserva" });
         }
@@ -151,18 +160,6 @@
           itens.push({ chave: "relatorio", texto: "Relatório de " + window.formatMesAno(rel.mes) + " saiu", href: "#/raiox/relatorio" });
         }
         return itens;
-      },
-
-      // §5.8: todas as posições, `valor_mercado_brl` decrescente, empate por
-      // ticker crescente. Cópia: nunca reordena o payload. Ausente/vazio → [].
-      ativosOrdenados() {
-        const pos = this.json && Array.isArray(this.json.posicoes) ? this.json.posicoes : [];
-        const v = (p) => (typeof p.valor_mercado_brl === "number" ? p.valor_mercado_brl : 0);
-        return pos.slice().sort((a, b) => {
-          const d = v(b) - v(a);
-          if (d !== 0) return d;
-          return a.ticker < b.ticker ? -1 : a.ticker > b.ticker ? 1 : 0;
-        });
       },
 
       _limparEstadoNavegacao() {
@@ -234,8 +231,8 @@
         // troca); vazia num deep link.
         if (ehContextoDoAtivo(this.rota) && !this.origemContexto) {
           this.origemContexto = this.ultimaTelaMembro;
-          // Deep link (sem origem): o "←" leva a Carteira › Ativos, então é a
-          // Carteira que fica acesa (§5.5 item 3).
+          // Deep link (sem origem): o "←" leva à Alocação, então é a Carteira
+          // que fica acesa (7a.CT.2).
           if (!this.origemContexto) this.tab = "carteira";
         }
       },
