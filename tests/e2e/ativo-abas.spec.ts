@@ -60,6 +60,21 @@ test.describe("7a.CT.1 — aba Tese", () => {
     await expect(page.getByTestId("dossie-plantio")).toHaveCount(0);
   });
 
+  test("7a.CW.1: técnica plantada sem visão mostra o vazio, o plantio e o critério inteiro", async ({ page }) => {
+    const criterio = [
+      "(1) A vacância subir. Dispara quando: a vacância média de doze meses passa de 15% (partida: 4% em 2025). Documento: relatório gerencial.",
+      "(2) O gestor perder a confiança do mercado. Não aparece em documento do emissor: é assunto da conversa anual, e o silêncio do Olho não o confirma.",
+    ].join("\n");
+    const d = dossiePlantado("HGLG11", (x) => { delete x.tese.visao; x.tese.quebra_se = criterio; });
+    await abrirOlho(page, { dossies: { HGLG11: d }, hash: "#/dossie/HGLG11" });
+    await expect(page.getByTestId("dossie-visao-vazia")).toHaveText("Visão ainda não plantada.");
+    await expect(page.getByTestId("dossie-visao")).toHaveCount(0);
+    await expect(page.getByTestId("dossie-plantio")).toHaveText("Plantada em 21/12/2026 · confronto em 21/06/2027");
+    await expect(page.getByTestId("dossie-plantio")).toBeVisible();
+    await expect(page.locator(".tela-dossie .dossie-grifo p")).toHaveText(criterio);
+    if (process.env.CAPTURA) await page.screenshot({ path: process.env.CAPTURA, fullPage: true });
+  });
+
   test("confronto_em ausente não imprime 'undefined'", async ({ page }) => {
     const d = dossiePlantado("HGLG11", (x) => { delete x.tese.confronto_em; });
     await abrirOlho(page, { dossies: { HGLG11: d }, hash: "#/dossie/HGLG11" });

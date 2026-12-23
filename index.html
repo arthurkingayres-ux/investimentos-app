@@ -3349,6 +3349,10 @@
               <template x-if="!dossieVisao.length">
                 <p class="dossie-visao-vazia" data-testid="dossie-visao-vazia">Visão ainda não plantada.</p>
               </template>
+              <!-- 7a.CW.1: a técnica pode estar plantada sem a visão. -->
+              <template x-if="!dossieVisao.length && dossieLinhaPlantio">
+                <p class="dossie-plantio" data-testid="dossie-plantio" x-text="dossieLinhaPlantio"></p>
+              </template>
               <!-- x-if (não x-show): sem `quebra_se` o grifo não deve EXISTIR. -->
               <template x-if="dossieAtual.tese?.quebra_se">
                 <div class="grifo dossie-grifo">
