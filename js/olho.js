@@ -9,13 +9,15 @@
 //
 // Superfícies, só leitura (D1; 7a.CT.2 tirou a tela própria): a aba Olho de cada
 // ativo, uma linha por ativo no Hoje quando existe tese sob ameaça ainda não
-// examinada, a marca na Alocação e a linha de estado no índice do Diagnóstico. Nada
+// examinada, a marca na Alocação e a linha de estado no índice do Diagnóstico.
+// 7a.CV.3: mais uma linha por evento societário vigente no Hoje e o bloco
+// "Evento societário" na aba Olho (origem e destino). Nada
 // se dispensa por toque: o aviso some quando o reexame do Relatório confronta a
 // tese, porque a verdade mudou (o `publicar` marca `examinado`).
 //
 // Payload (src/olho/payload.py, versao 1): ultima_rodada, primeira_rodada,
-// vigiados {ticker: fonte}, alertas[], sem_efeito_por_ticker, falhas_leitura[],
-// fila. `primeira_rodada` e `vigiados` chegaram na BX.4: payload anterior não os
+// vigiados {ticker: fonte}, alertas[], eventos[] (7a.CV.2; ausente vale []),
+// sem_efeito_por_ticker, falhas_leitura[], fila. `primeira_rodada` e `vigiados` chegaram na BX.4: payload anterior não os
 // tem, e a tela degrada (sem "vigiado desde", sem "fora da vigília").
 //
 // Mixin do componente raiz (`...window.olhoBloco()`); precisa de `this.segredo`.
@@ -27,16 +29,29 @@
   const ATRASO_DIAS = 10; // spec §13.1 item 6: vigília atrasada
   const FONTES = ["cvm", "fnet", "edgar"];
   const NOME_FONTE = { cvm: "CVM", fnet: "fnet", edgar: "EDGAR" };
-  // O que cada fonte cobre, para a frase de fonte fora do ar.
-  const COBRE = {
-    cvm: ["ação brasileira", "ações brasileiras"],
-    fnet: ["FII", "FIIs"],
-    edgar: ["ação americana", "ações americanas"],
-  };
   const GRAU = {
     tese_sob_ameaca: { rotulo: "Tese sob ameaça", glifo: "▲" },
     observar: { rotulo: "Observar", glifo: "◇" },
   };
+
+  // 7a.CV.3 (spec 7a.CV §4.5): os tipos do contrato (TIPOS_EVENTO do validador).
+  // `o` = terminação do particípio; `prep` = como o destino entra na frase (sem
+  // ela, o destino só aparece no bloco da aba).
+  const EVENTO = {
+    incorporacao: { nome: "incorporação", o: "a", prep: "pelo" },
+    cisao: { nome: "cisão", o: "a", prep: "para o" },
+    conversao: { nome: "troca de ticker", o: "a", prep: "para o" },
+    liquidacao: { nome: "liquidação", o: "a" },
+    fechamento_de_capital: { nome: "fechamento de capital", o: "o" },
+    grupamento: { nome: "grupamento", o: "o" },
+    desdobramento: { nome: "desdobramento", o: "o" },
+  };
+  const ESTAGIO = { proposto: "propost", aprovado: "aprovad", efetivado: "concluíd", cancelado: "cancelad" };
+  const tem = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+  // Vigência da linha do Hoje, em dias (spec §9 (b)).
+  const DIAS_APOS_DATA = 7;
+  const DIAS_SEM_DATA = 90;
+  const DIAS_CANCELADO = 7;
 
   // "YYYY-MM-DD" por regex (nunca `new Date(iso)`: meia-noite UTC volta um dia
   // em America/Sao_Paulo).
@@ -47,6 +62,10 @@
   function ddmm(iso) {
     const p = partes(iso);
     return p ? `${String(p.d).padStart(2, "0")}/${String(p.m).padStart(2, "0")}` : "";
+  }
+  function ddmmaaaa(iso) {
+    const p = partes(iso);
+    return p ? `${ddmm(iso)}/${p.a}` : "";
   }
   function hojeIso(agora = new Date()) {
     const z = (n) => String(n).padStart(2, "0");
@@ -72,6 +91,10 @@
     const inicial = () => ({
       olho: null, // payload decifrado
       olhoEstado: "ausente", // ausente | carregando | pronto | nunca | erro
+      olhoBuscando: false, // busca em voo (o "Tentar de novo" se desabilita)
+      olhoDoCache: false, // veio da cópia do service worker (offline/sessão vencida)
+      olhoGravadaEm: null,
+      olhoDia: hojeIso(), // o dia do aparelho, reativo: a vigência do evento depende dele
     });
     let emVoo = null;
     let cifraDecifrada = null;
@@ -86,6 +109,13 @@
         emVoo = null;
         cifraDecifrada = null;
         geracao++; // a busca em voo de antes do bloqueio não grava mais nada
+      },
+
+      // Chamado pelo relógio de 1 s de js/app.js: com o app aberto na virada do
+      // dia, a linha do evento vencido sai sozinha. Só o dia que muda notifica.
+      olhoMarcarDia() {
+        const hoje = hojeIso();
+        if (this.olhoDia !== hoje) this.olhoDia = hoje;
       },
 
       // Chamado no desbloqueio (sem await: nada da 1ª pintura depende dele) e no
@@ -106,10 +136,12 @@
         const minha = geracao;
         const vale = () => geracao === minha && !!this.segredo;
         if (this.olhoEstado === "ausente") this.olhoEstado = "carregando";
+        this.olhoBuscando = true;
         const busca = (async () => {
           try {
             const r = await fetch("./olho", { cache: "no-store" });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const doCache = r.headers.get("x-olho-cache") === "1";
             const corpo = await r.json();
             if (!vale()) return;
             if (typeof corpo?.cifra !== "string" || !corpo.cifra) {
@@ -117,11 +149,18 @@
               if (!this.olho) this.olhoEstado = "nunca";
               return;
             }
-            await this._olhoDecifrar(corpo.cifra, vale);
+            // Só a cópia que decifrou muda a idade mostrada.
+            if (await this._olhoDecifrar(corpo.cifra, vale)) {
+              this.olhoDoCache = doCache;
+              this.olhoGravadaEm = corpo.gravada_em ?? null;
+            }
           } catch {
             if (vale() && !this.olho) this.olhoEstado = "erro";
           } finally {
-            if (emVoo === busca) emVoo = null;
+            if (emVoo === busca) {
+              emVoo = null;
+              this.olhoBuscando = false;
+            }
           }
         })();
         emVoo = busca;
@@ -183,6 +222,85 @@
         return `A vigília está parada: última leitura em ${ddmm(u.data)}, há ${diasEntre(u.data, hojeIso())} dias.`;
       },
 
+      // 7a.CV, decisão (e): com o Olho em erro o Hoje não pode parecer "nenhuma ameaça".
+      olhoLinhaErro() {
+        return this.olhoEstado === "erro" ? "A vigília não carregou" : "";
+      },
+
+      olhoAvisoCache() {
+        if (!this.olhoDoCache) return "";
+        const t = this.olhoGravadaEm ? new Date(this.olhoGravadaEm) : null;
+        // `gravada_em` é UTC; o dia mostrado é o do aparelho.
+        const quando = t && !Number.isNaN(t.getTime()) ? ddmm(hojeIso(t)) : "";
+        return quando ? `Sem conexão: mostrando a vigília guardada em ${quando}.` : "Sem conexão: mostrando a última vigília guardada.";
+      },
+
+      // ── evento societário (7a.CV.3) ───────────────────────────────────
+      // O payload traz o fato; tipo ou estágio que este app não conhece fica de fora.
+      olhoEventos() {
+        const l = this.olho && this.olho.eventos;
+        return (Array.isArray(l) ? l : []).filter((e) => e && e.ticker && tem(EVENTO, e.tipo) && tem(ESTAGIO, e.estagio));
+      },
+
+      // Do ativo, como origem ou destino. Segue o payload, não os prazos do Hoje.
+      olhoEventosDe(ticker) {
+        return ticker ? this.olhoEventos().filter((e) => e.ticker === ticker || e.ativo_destino === ticker) : [];
+      },
+
+      olhoEventosDoHoje() {
+        const hoje = this.olhoDia;
+        const ate = (iso, dias) => {
+          const d = diasEntre(iso, hoje);
+          return d !== null && d <= dias;
+        };
+        return this.olhoEventos().filter((e) => {
+          const entrega = partes(e.data_entrega) ? e.data_entrega : e.data_rodada;
+          if (e.estagio === "cancelado") return ate(entrega, DIAS_CANCELADO);
+          if (e.data_efetiva) return ate(e.data_efetiva, DIAS_APOS_DATA);
+          return ate(entrega, DIAS_SEM_DATA);
+        });
+      },
+
+      // "Incorporação aprovada"
+      olhoRotuloEvento(e) {
+        const t = EVENTO[e.tipo];
+        const r = `${t.nome} ${ESTAGIO[e.estagio]}${t.o}`;
+        return r.charAt(0).toUpperCase() + r.slice(1);
+      },
+
+      // A frase do Hoje, sem o ticker. Data de outro ano leva o ano.
+      olhoTextoEvento(e) {
+        const t = EVENTO[e.tipo];
+        const nome = t.nome + (t.prep && e.ativo_destino ? ` ${t.prep} ${e.ativo_destino}` : "");
+        const estagio = ESTAGIO[e.estagio] + t.o;
+        const p = partes(e.data_efetiva);
+        const data = p ? (p.a === partes(this.olhoDia).a ? ddmm(e.data_efetiva) : ddmmaaaa(e.data_efetiva)) : "";
+        if (e.estagio === "cancelado") return `${nome} ${estagio}`;
+        if (e.estagio === "efetivado") return `${nome} ${estagio}${data ? " em " + data : ""}`;
+        if (!data) return `${nome} ${estagio}, sem data definida`;
+        // Proposto com data: a frase não pode dar como certo o que ainda vai à assembleia.
+        return e.estagio === "proposto" ? `${nome} ${estagio} para ${data}` : `${nome} em ${data}`;
+      },
+
+      // A aba Olho da origem; se ela saiu da carteira, a do destino; senão "" (texto).
+      olhoHrefEvento(e) {
+        const temTela = (t) => !!t && this.temDossie(t) && ((this.json && this.json.posicoes) || []).some((p) => p.ticker === t);
+        const t = [e.ticker, e.ativo_destino].find(temTela);
+        return t ? `#/ativo/${t}/olho` : "";
+      },
+
+      // Os pares do bloco da aba; `ticker` é o ativo da tela.
+      olhoDadosEvento(e, ticker) {
+        const d = [];
+        if (e.ticker !== ticker) d.push({ rotulo: "Ativo de origem", valor: e.ticker });
+        d.push({ rotulo: "Data efetiva", valor: ddmmaaaa(e.data_efetiva) || "sem data definida" });
+        // Grupamento, liquidação e afins não têm destino: só o que o documento trouxer.
+        if (e.ativo_destino || EVENTO[e.tipo].prep) {
+          d.push({ rotulo: "Ativo de destino", valor: e.ativo_destino || "não informado no documento" });
+        }
+        return d;
+      },
+
       olhoUltima() {
         return (this.olho && this.olho.ultima_rodada) || null;
       },
@@ -204,29 +322,11 @@
         return `A primeira vigília roda na segunda ${ddmm(proximaSegunda())}.`;
       },
 
-      // Uma entrada por fonte, na ordem fixa; `ok` curto, o resto com o que deixou
-      // de ser vigiado.
+      // Uma entrada por fonte da última rodada, na ordem fixa.
       olhoFontes() {
         const u = this.olhoUltima();
         const fontes = (u && u.fontes) || {};
-        return FONTES.filter((f) => fontes[f]).map((f) => {
-          const e = fontes[f].estado;
-          const ok = e === "ok";
-          let texto = `${NOME_FONTE[f]} ok`;
-          if (!ok) {
-            const n = Number(fontes[f].ids) || this.olhoVigiadosPorFonte(f);
-            const como = e === "muda" ? "respondeu vazio nesta semana" : "sem resposta nesta semana";
-            texto = `${NOME_FONTE[f]} ${como}`;
-            if (n > 0) texto += `: ${plural(n, COBRE[f][0], COBRE[f][1])} sem vigília`;
-          }
-          return { fonte: f, ok, texto };
-        });
-      },
-
-
-      olhoVigiadosPorFonte(f) {
-        const v = (this.olho && this.olho.vigiados) || {};
-        return Object.values(v).filter((x) => x === f).length;
+        return FONTES.filter((f) => fontes[f]).map((f) => ({ fonte: f, ok: fontes[f].estado === "ok" }));
       },
 
       olhoFalhas(ticker) {
@@ -263,8 +363,13 @@
         return tem ? "vigiado" : "desconhecido";
       },
 
-      // A seção existe quando há o que dizer: nunca rodou, fora, ou vigiado.
+      // A aba existe com a seção da vigília ou com evento societário do ativo.
       olhoMostraVigilia(ticker) {
+        return this.olhoMostraAcompanha(ticker) || this.olhoEventosDe(ticker).length > 0;
+      },
+
+      // A seção existe quando há o que dizer: nunca rodou, fora, ou vigiado.
+      olhoMostraAcompanha(ticker) {
         return this.olhoEstado === "nunca" || (this.olhoEstado === "pronto" && this.olhoSituacaoDe(ticker) !== "desconhecido");
       },
 

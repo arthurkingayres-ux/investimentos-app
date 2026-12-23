@@ -2291,7 +2291,7 @@ document.addEventListener("alpine:init", () => {
         window.drarthurChart.reregister();
       }
       this.pinBlockUntil = Number(localStorage.getItem("pinBlockUntil")) || 0;
-      this.agoraTimer = setInterval(() => { this.agora = Date.now(); }, 1000);
+      this.agoraTimer = setInterval(() => { this.agora = Date.now(); this.olhoMarcarDia(); }, 1000);
       // 7a.E.17: cleanup de chaves legadas do toggle de #politica (versões
       // anteriores persistiam o estado collapsed por categoria).
       try {

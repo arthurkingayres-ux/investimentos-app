@@ -36,6 +36,7 @@
       "examinado": false, "examinado_em": null
     }
   ],
+  "eventos": [],
   "sem_efeito_por_ticker": {"EMPR3": 1, "EXMP": 2, "OUTR3": 1},
   "falhas_leitura": [],
   "fila": 0

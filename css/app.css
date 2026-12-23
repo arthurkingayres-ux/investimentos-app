@@ -5692,6 +5692,7 @@ body:has(.tab-bar) main {
   min-height: 44px; padding: 0 14px; font: inherit; font-weight: 600;
   color: var(--accent); background: none; border: 1px solid var(--neutral-200); border-radius: 8px;
 }
+.olho-tentar:disabled { color: var(--gray); cursor: default; }
 .olho-aviso { margin: 0 0 12px; font-size: 0.875rem; line-height: 1.5; color: var(--ink); }
 .olho-aviso--atraso { color: var(--amber-700); font-weight: 600; }
 .olho-lista { list-style: none; margin: 0; padding: 0; }
@@ -5723,6 +5724,12 @@ body:has(.tab-bar) main {
   margin: 0; text-indent: -0.42em;
   font-size: 0.875rem; line-height: 1.6; color: var(--gray); font-style: italic;
 }
+/* 7a.CV.3: os dados do evento societário, rótulo e valor na mesma linha. */
+.olho-evento__dados { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.olho-alerta__titulo.olho-evento__link { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; }
+.olho-evento__dados > div { display: flex; flex-wrap: wrap; column-gap: 0.5rem; }
+.olho-evento__dados dt { color: var(--gray); }
+.olho-evento__dados dd { margin: 0; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .olho-alerta__estado { font-size: 0.8125rem; line-height: 1.4; font-weight: 600; color: var(--ink); }
 .olho-alerta[data-grau="tese_sob_ameaca"] .olho-alerta__estado:not(.is-examinado) { color: var(--amber-700); }
 .olho-alerta__estado.is-examinado { font-weight: 400; color: var(--gray); }

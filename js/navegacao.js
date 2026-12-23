@@ -142,8 +142,14 @@
         // levando ao ativo; a vigília parada é uma linha sem link (`href`
         // ausente: o index.html a desenha como texto).
         for (const t of this.olhoTickersSobAmeaca()) {
-          itens.push({ chave: "vigilia:" + t, tipo: "vigilia", texto: t + ": tese sob ameaça", href: "#ativo/" + t });
+          itens.push({ chave: "vigilia:" + t, tipo: "vigilia", glifo: "▲", texto: t + ": tese sob ameaça", href: "#ativo/" + t });
         }
+        // 7a.CV.3: uma linha por evento societário vigente; sem tela de destino, texto.
+        for (const e of this.olhoEventosDoHoje()) {
+          itens.push({ chave: "evento:" + e.ticker + ":" + e.tipo, tipo: "evento", glifo: "◆", texto: e.ticker + ": " + this.olhoTextoEvento(e), href: this.olhoHrefEvento(e) });
+        }
+        const naoCarregou = this.olhoLinhaErro();
+        if (naoCarregou) itens.push({ chave: "vigilia-erro", tipo: "vigilia", texto: naoCarregou });
         const parada = this.olhoLinhaParada();
         if (parada) itens.push({ chave: "vigilia-parada", tipo: "vigilia", texto: parada });
         if (this.conferenciaVisivel()) {

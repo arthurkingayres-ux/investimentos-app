@@ -37,6 +37,24 @@ export function payload(mudar?: (p: any) => void): any {
 
 export { isoDiasAtras };
 
+// 7a.CV.3: um evento societário sintético (contrato de `eventos_vigentes`,
+// src/olho/payload.py do repo principal). Tickers inventados.
+export function evento(mudar: Record<string, any> = {}): any {
+  return {
+    ticker: "FUND11", tipo: "incorporacao", estagio: "aprovado", data_efetiva: null, ativo_destino: null,
+    trecho: "a assembleia aprovou a incorporação do Fundo", titulo: "Fato relevante de exemplo",
+    url: "https://exemplo.invalid/doc/900010", fonte: "fnet", categoria: "Fato Relevante",
+    data_entrega: isoDiasAtras(5), data_rodada: isoDiasAtras(2), ...mudar,
+  };
+}
+
+// Posições sintéticas dos tickers dados: sem posição o ativo "não tem tela".
+export function comPosicoes(...tickers: string[]) {
+  return (j: any) => {
+    for (const t of tickers) j.posicoes.push({ ...j.posicoes[0], ticker: t });
+  };
+}
+
 // Dossiê sintético mínimo (schema dossie_empresa_v1) de uma empresa vigiada.
 function dossie(ticker: string, categoria: string): any {
   return {
@@ -98,10 +116,12 @@ export type AbrirOlho = {
   erros?: string[];
   pedidos?: string[]; // recebe a URL de cada GET /olho
   dossies?: Record<string, any>; // ticker -> dossiê em claro que substitui o da fixture
+  agora?: string; // 7a.CV.3: relógio do aparelho travado neste instante (ISO com fuso)
   portfolio?: (j: any) => void; // 7a.CT.2: ajusta o portfolio sintético da fixture antes de cifrar
 };
 
 export async function abrirOlho(page: Page, o: AbrirOlho = {}) {
+  if (o.agora) await page.clock.setFixedTime(new Date(o.agora));
   let corpoPortfolio = PORTFOLIO;
   if (o.portfolio) {
     const j = decifrar(PORTFOLIO);

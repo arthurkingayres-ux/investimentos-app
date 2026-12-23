@@ -378,11 +378,16 @@ aba Tese (7a.CT.1): `.dossie-visao` com a lista numerada e `.dossie-plantio`,
 `details.dossie-recolhido` para Adendos e Resumo do ano · aba Olho:
 `section.dossie-vigilia` ("O que o Olho acompanha") e o diário (`.dossie-tl`);
 com o payload do Olho indisponível a aba continua, e a seção vira a frase de
-erro com "Tentar de novo" (`.olho-tentar`).
+erro com "Tentar de novo" (`.olho-tentar`, "Buscando…" e desabilitado durante a
+busca); no topo da aba, o bloco "Evento societário" (7a.CV.3, glifo ◆ e
+`.olho-evento__dados`), no ativo de origem e no de destino, e, com a cópia do
+aparelho, a linha "Sem conexão: mostrando a vigília guardada em dd/mm".
 
 **Olho e reserva** — o Olho não tem tela própria (7a.CT.2): mora na aba Olho de
 cada ativo, com os graus em forma mais texto, e aparece no Hoje, na Alocação e
-numa linha de texto no índice do Diagnóstico · a reserva de emergência, que fica **fora** do hero e
+numa linha de texto no índice do Diagnóstico; no Hoje, também uma linha ◆ por
+evento societário vigente, em `--ink`, e "A vigília não carregou" quando o
+payload falha · a reserva de emergência, que fica **fora** do hero e
 não é somada a número nenhum da carteira · o bloco de notas pendentes.
 
 **Comuns** — `.card` (aninhamento de no máximo dois níveis) · `.grifo`

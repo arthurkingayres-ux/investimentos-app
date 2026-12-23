@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=106">
+  <link rel="stylesheet" href="css/app.css?v=107">
   <script src="js/vendor/echarts.min.js?v=40"></script>
   <script src="js/echarts-theme.js?v=42"></script>
   <script src="js/crypto.js?v=64"></script>
@@ -16,12 +16,12 @@
   <script src="js/transitions.js?v=41"></script>
   <script src="js/aportar.js?v=42"></script>
   <script src="js/comite.js?v=12"></script>
-  <script src="js/olho.js?v=2"></script>
+  <script src="js/olho.js?v=3"></script>
   <script src="js/reserva.js?v=1"></script>
   <script src="js/conferencia.js?v=1"></script>
   <script src="js/retorno.js?v=2"></script>
-  <script src="js/navegacao.js?v=9"></script>
-  <script src="js/app.js?v=113"></script>
+  <script src="js/navegacao.js?v=10"></script>
+  <script src="js/app.js?v=114"></script>
   <script defer src="js/vendor/alpine.min.js?v=40"></script>
   <script src="js/sw-update.js?v=2"></script>
 </head>
@@ -224,7 +224,7 @@
         <!-- 7a.CC.2 — Pede atenção (spec 7a.CC §5.6, D1): logo abaixo do hero e
              antes dos "Últimos 7 dias". Lista de bordas finas
              (família do índice do Diagnóstico), sem card; cada linha leva à tela
-             do assunto. Ordem fixa: teses sob ameaça (uma linha por ativo), vigília parada, notas pendentes, relatório novo.
+             do assunto. Ordem fixa: teses sob ameaça (uma linha por ativo), eventos societários (7a.CV.3), vigília que não carregou ou parada, notas pendentes, relatório novo.
              x-if: sem item o bloco não existe (nem título, nem espaço). -->
         <template x-if="pedeAtencao.length">
           <section class="pede-atencao" data-testid="pede-atencao" aria-labelledby="pede-atencao-titulo">
@@ -235,15 +235,15 @@
                   <template x-if="item.href">
                     <a class="pede-atencao__linha" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
                        :href="item.href" :data-testid="'pede-atencao-' + item.chave">
-                      <span class="pede-atencao__texto"><template x-if="item.tipo === 'vigilia'"><span class="olho-glifo" aria-hidden="true">▲</span></template><span x-text="item.texto"></span></span>
+                      <span class="pede-atencao__texto"><template x-if="item.glifo"><span class="olho-glifo" aria-hidden="true" x-text="item.glifo"></span></template><span x-text="item.texto"></span></span>
                       <span class="pede-atencao__chevron" aria-hidden="true">›</span>
                     </a>
                   </template>
-                  <!-- 7a.CT.2: item sem destino (vigília parada) é texto, não link. -->
+                  <!-- 7a.CT.2: item sem destino (vigília parada, evento sem tela) é texto, não link. -->
                   <template x-if="!item.href">
                     <p class="pede-atencao__linha pede-atencao__linha--sem-link" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
                        :data-testid="'pede-atencao-' + item.chave">
-                      <span class="pede-atencao__texto"><span x-text="item.texto"></span></span>
+                      <span class="pede-atencao__texto"><template x-if="item.glifo"><span class="olho-glifo" aria-hidden="true" x-text="item.glifo"></span></template><span x-text="item.texto"></span></span>
                     </p>
                   </template>
                 </li>
@@ -3438,6 +3438,39 @@
 
         <template x-if="rota === 'ativo-olho' && dossieAtual && !dossieCarregando && !dossieErro">
           <div class="dossie-corpo">
+            <!-- 7a.CV, decisão (e): a cópia mostrada é a guardada no aparelho. -->
+            <template x-if="olhoAvisoCache()">
+              <p class="olho-aviso" data-testid="olho-cache" x-text="olhoAvisoCache()"></p>
+            </template>
+            <!-- 7a.CV.3: evento societário do ativo, na origem e no destino. Fica
+                 enquanto o payload o trouxer (os prazos são só da linha do Hoje). -->
+            <template x-if="olhoEventosDe(dossieAtual.ticker).length">
+              <section class="dossie-vigilia" data-testid="ativo-evento" aria-labelledby="ativo-evento-h">
+                <h2 class="dossie-h" id="ativo-evento-h">Evento societário</h2>
+                <ol class="olho-lista">
+                  <template x-for="e in olhoEventosDe(dossieAtual.ticker)" :key="e.ticker + e.tipo">
+                    <li class="olho-alerta">
+                      <p class="olho-alerta__grau">
+                        <span class="olho-glifo" aria-hidden="true">◆</span>
+                        <span class="olho-alerta__rotulo" x-text="olhoRotuloEvento(e)"></span>
+                      </p>
+                      <dl class="olho-evento__dados">
+                        <template x-for="d in olhoDadosEvento(e, dossieAtual.ticker)" :key="d.rotulo">
+                          <div><dt x-text="d.rotulo"></dt> <dd x-text="d.valor"></dd></div>
+                        </template>
+                      </dl>
+                      <template x-if="e.trecho">
+                        <blockquote class="olho-trecho"><p x-text="'“' + e.trecho + '”'"></p></blockquote>
+                      </template>
+                      <template x-if="urlFonteSegura(e.url)">
+                        <a class="olho-alerta__titulo olho-evento__link" :href="urlFonteSegura(e.url)" target="_blank" rel="noopener noreferrer" x-text="e.titulo || 'Documento na fonte oficial'"></a>
+                      </template>
+                      <p class="dossie-vigilia__nota" x-text="olhoMetaSemTicker(e)"></p>
+                    </li>
+                  </template>
+                </ol>
+              </section>
+            </template>
             <!-- 4b. VIGÍLIA (7a.BX.4): o que o Olho leu deste ativo. Logo abaixo
                  da tese, porque é contra ela que cada documento foi lido. O
                  trecho vai em citação tipográfica, NÃO em grifo: o único grifo
@@ -3448,10 +3481,10 @@
               <section class="dossie-vigilia" data-testid="ativo-olho-erro" aria-labelledby="ativo-olho-erro-h">
                 <h2 class="dossie-h" id="ativo-olho-erro-h">O que o Olho acompanha</h2>
                 <p class="dossie-vigilia__nota" role="status">Não foi possível carregar o que o Olho acompanha.</p>
-                <button type="button" class="olho-tentar" @click="olhoCarregar()">Tentar de novo</button>
+                <button type="button" class="olho-tentar" :disabled="olhoBuscando" @click="olhoCarregar()" x-text="olhoBuscando ? 'Buscando…' : 'Tentar de novo'"></button>
               </section>
             </template>
-            <template x-if="olhoMostraVigilia(dossieAtual.ticker)">
+            <template x-if="olhoMostraAcompanha(dossieAtual.ticker)">
               <section class="dossie-vigilia" data-testid="dossie-vigilia" aria-labelledby="dossie-vigilia-h">
                 <h2 class="dossie-h" id="dossie-vigilia-h">O que o Olho acompanha</h2>
                 <template x-if="olhoEstado === 'nunca'">

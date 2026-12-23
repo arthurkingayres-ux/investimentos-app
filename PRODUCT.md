@@ -47,7 +47,8 @@ Carteira · Análise · Aportar) e, em cada grupo, uma faixa com as telas dele. 
 Carteira tem uma tela só, a Alocação, e por ela se chega a todo ativo: os da
 política nas categorias, os demais no bloco "Fora da política". O Olho não tem
 tela própria: cada ativo traz o seu, e o Hoje lista os ativos com tese sob
-ameaça. As
+ameaça e os eventos societários vigentes (incorporação, grupamento, liquidação e
+afins), como o documento oficial os declara. As
 três abas de um ativo (Posição, com o retorno esperado; Tese; Olho) e os capítulos do diagnóstico são
 telas de push, com "←".
 
