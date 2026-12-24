@@ -12,6 +12,12 @@
       },
       { "nome": "revisor-geral", "resto": true, "escopo": ["**"] }
     ],
+    "tiers": {
+      "t2": [
+        "worker/**", "wrangler.jsonc", "_headers", "service-worker.js", "js/crypto.js", "tests/pii/**",
+        "scripts/git-hooks/**", "scripts/ci/**", ".github/workflows/**", ".gitignore", ".assetsignore"
+      ]
+    },
     "revisorDeSeguranca": "pii-security-reviewer",
     "commitarArtefatos": false
   },
