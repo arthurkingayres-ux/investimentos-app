@@ -16,7 +16,7 @@ Mudança aqui nasce do repo privado `investimentos` e fecha a partir de lá. Est
 
 - **Trabalho pequeno em caminho livre** segue pela via curta (skill `via-curta`, lista em `.claude/via-curta.json`), só na faixa A. Promoção e consulta se registram nos ledgers do repo privado, nunca aqui.
 - **O resto** pede spec do repo privado. Sessão aberta aqui sem ela: pare e pergunte.
-- **A mensagem do commit também é pública.** Pedido que cite valor, posição ou conta não vai pela via curta daqui: o `Pedido:` é verbatim e não se apaga.
+- **A mensagem do commit também é pública.** Tarefa cujo pedido, proposta ou título cite ativo da carteira, valor, conta ou pessoa não vai pela via curta daqui: o texto é verbatim e não se apaga.
 
 O `main` também recebe commits automáticos de publicação. Antes de commitar: `git pull --rebase`.
 

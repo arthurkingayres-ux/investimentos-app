@@ -34,8 +34,12 @@ const PISO = [
   "_headers", "worker/**", "wrangler.jsonc", "service-worker.js",
   // cifra, dado publicado e as rotas dos envelopes
   "js/crypto.js", "*.json.enc", "olho", "reserva", "conferencia",
-  // número de que uma decisão financeira depende
-  "js/aportar.js", "js/app.js",
+  // número de que uma decisão financeira depende, e o que sai do aparelho
+  "js/aportar.js", "js/app.js", "js/comite.js",
+  // decifram payload e limpam o estado no bloqueio da sessão
+  "js/olho.js", "js/reserva.js", "js/conferencia.js",
+  // roda no CI com segredo no ambiente
+  "scripts/ci/**",
   // código de terceiro
   "js/vendor/**",
   // infraestrutura de teste
@@ -45,11 +49,12 @@ const PISO = [
   ...em("tests/e2e/", [
     "csp", "fixtures-rastreados", "worker-config", "lock-higiene", "cache-bust", "job-timeout",
     "alerta-falha", "sw-*", "offline", "crypto-envelope", "envelope", "enrollment", "pin-flow",
-    "session", "aportar*", "alocacao-faixa-regra",
+    "session", "aportar*", "alocacao-faixa-regra", "comite-*", "proposta", "olho", "reserva",
+    "conferencia",
   ], ".spec.ts"),
 ];
 const LIVRES = ["index.html", "css/app.css", "js/format.js", "js/navegacao.js", "DESIGN.md", "PRODUCT.md",
-  "README.md", "tests/e2e/raiox.spec.ts", "tests/e2e/olho.spec.ts"];
+  "README.md", "tests/e2e/raiox.spec.ts", "tests/e2e/patrimonio.spec.ts"];
 
 const proibidos = new Set(casam(...config.proibidos));
 
