@@ -10,7 +10,8 @@
     "serve": "python -m http.server 8080",
     "dev": "python -m http.server 8080",
     "prepare": "git config core.hooksPath scripts/git-hooks || exit 0",
-    "test:worker": "node --test \"tests/worker/*.test.mjs\""
+    "test:worker": "node --test \"tests/worker/*.test.mjs\"",
+    "gate": "npm run test:worker && npm test && python tests/pii/check_pii.py --mode audit"
   },
   "devDependencies": {
     "@playwright/test": "1.59.1"

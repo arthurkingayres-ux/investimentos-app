@@ -7,7 +7,7 @@
         { "nome": "playwright", "cmd": "npm test" },
         { "nome": "pii", "cmd": "python tests/pii/check_pii.py --mode audit" }
       ],
-      "suiteCompleta": ["^playwright test$"]
+      "suiteCompleta": ["^playwright test$", "^npm run gate$"]
     }
   }
 }

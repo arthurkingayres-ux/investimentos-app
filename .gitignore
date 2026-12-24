@@ -26,10 +26,11 @@
 !/conferencia
 !/.github
 # O git nao libera arquivo cujo pai esta excluido: reabre .claude, fecha o
-# conteudo, libera so a ficha publica (harness.local.json fica ignorado).
+# conteudo, libera so a ficha publica e a lista da via curta (os .local ficam ignorados).
 !/.claude
 /.claude/*
 !/.claude/harness.json
+!/.claude/via-curta.json
 !/assets
 !/css
 !/js

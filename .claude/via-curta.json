@@ -1,0 +1,18 @@
+{
+  "faixaLarga": false,
+  "testes": ["tests/e2e/**/*.spec.ts"],
+  "proibidos": [
+    "tests/pii/**", "scripts/git-hooks/**", ".gitignore", ".assetsignore", "playwright.config.ts", "_headers",
+    "worker/**", "wrangler.jsonc", "service-worker.js", "js/crypto.js", "*.json.enc", "olho", "reserva",
+    "conferencia", "js/aportar.js", "js/app.js", "js/vendor/**", "tests/_headers.mjs", "tests/worker/**",
+    "tests/fixtures/**", "tests/screenshots/**", "tests/e2e/*-comum.ts", "tests/e2e/esperar-resume.ts",
+    "tests/e2e/csp.spec.ts", "tests/e2e/fixtures-rastreados.spec.ts", "tests/e2e/worker-config.spec.ts",
+    "tests/e2e/lock-higiene.spec.ts", "tests/e2e/cache-bust.spec.ts", "tests/e2e/job-timeout.spec.ts",
+    "tests/e2e/alerta-falha.spec.ts", "tests/e2e/sw-*.spec.ts", "tests/e2e/offline.spec.ts",
+    "tests/e2e/crypto-envelope.spec.ts", "tests/e2e/envelope.spec.ts", "tests/e2e/enrollment.spec.ts",
+    "tests/e2e/pin-flow.spec.ts", "tests/e2e/session.spec.ts", "tests/e2e/aportar*.spec.ts",
+    "tests/e2e/alocacao-faixa-regra.spec.ts"
+  ],
+  "gate": "npm run gate",
+  "comandosDeEntrega": ["git push"]
+}
