@@ -2,7 +2,7 @@
   "casa": { "tronco": "main", "worktrees": ".worktrees/<sub-fase>" },
   "banca": {
     "revisores": [
-      { "nome": "pii-security-reviewer", "sempre": true },
+      { "nome": "pii-security-reviewer", "sempre": true, "escopo": ["**"] },
       {
         "nome": "revisor-frontend",
         "escopo": [
@@ -12,14 +12,6 @@
       },
       { "nome": "revisor-geral", "resto": true, "escopo": ["**"] }
     ],
-    "tiers": {
-      "t2": [
-        "worker/**", "wrangler.jsonc", "_headers", "service-worker.js", "js/crypto.js", "tests/pii/**",
-        "scripts/git-hooks/**", "scripts/ci/**", ".github/workflows/**", ".gitignore", ".assetsignore",
-        ".claude/**", "package.json", "package-lock.json", "playwright.config.ts", "js/vendor/**",
-        "tests/worker/**", "tests/_headers.mjs"
-      ]
-    },
     "revisorDeSeguranca": "pii-security-reviewer",
     "commitarArtefatos": false
   },
