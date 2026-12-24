@@ -1,5 +1,20 @@
 {
   "casa": { "tronco": "main", "worktrees": ".worktrees/<sub-fase>" },
+  "banca": {
+    "revisores": [
+      { "nome": "pii-security-reviewer", "sempre": true },
+      {
+        "nome": "revisor-frontend",
+        "escopo": [
+          "index.html", "css/**", "js/**", "assets/**", "service-worker.js", "manifest.webmanifest",
+          "_headers", "DESIGN.md", "PRODUCT.md", "tests/e2e/**"
+        ]
+      },
+      { "nome": "revisor-geral", "resto": true, "escopo": ["**"] }
+    ],
+    "revisorDeSeguranca": "pii-security-reviewer",
+    "commitarArtefatos": false
+  },
   "fechamento": {
     "gate": {
       "comandos": [
