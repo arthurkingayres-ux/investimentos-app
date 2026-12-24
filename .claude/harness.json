@@ -15,7 +15,9 @@
     "tiers": {
       "t2": [
         "worker/**", "wrangler.jsonc", "_headers", "service-worker.js", "js/crypto.js", "tests/pii/**",
-        "scripts/git-hooks/**", "scripts/ci/**", ".github/workflows/**", ".gitignore", ".assetsignore"
+        "scripts/git-hooks/**", "scripts/ci/**", ".github/workflows/**", ".gitignore", ".assetsignore",
+        ".claude/**", "package.json", "package-lock.json", "playwright.config.ts", "js/vendor/**",
+        "tests/worker/**", "tests/_headers.mjs"
       ]
     },
     "revisorDeSeguranca": "pii-security-reviewer",
