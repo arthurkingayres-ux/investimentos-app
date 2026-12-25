@@ -5208,8 +5208,10 @@ body:has(.tab-bar) main {
 .dossie-grifo p {
   margin: 0; font-size: var(--num-sm); color: var(--ink); line-height: 1.55;
   /* `quebra_se` é prosa livre do dossiê — mesma guarda dos outros dois
-     contêineres de texto de fonte externa. */
+     contêineres de texto de fonte externa. `pre-line`: o texto traz um item
+     por linha, e a tela respeita a quebra (7a.CZ.1). */
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .dossie-revisada { margin: 0; font-size: var(--num-xs); color: var(--faint); }
 

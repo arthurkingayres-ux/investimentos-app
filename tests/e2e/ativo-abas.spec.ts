@@ -72,6 +72,21 @@ test.describe("7a.CT.1 — aba Tese", () => {
     await expect(page.getByTestId("dossie-plantio")).toHaveText("Plantada em 21/12/2026 · confronto em 21/06/2027");
     await expect(page.getByTestId("dossie-plantio")).toBeVisible();
     await expect(page.locator(".tela-dossie .dossie-grifo p")).toHaveText(criterio);
+    // 7a.CZ.1: um item por linha. O (2) começa abaixo da última linha do (1).
+    const p = page.locator(".tela-dossie .dossie-grifo p");
+    await expect(p).toHaveCSS("white-space", "pre-line");
+    const { fimDo1, topoDo2 } = await p.evaluate((el) => {
+      const no = el.firstChild!;
+      const corte = no.textContent!.indexOf("(2)");
+      const faixa = (de: number, ate: number) => {
+        const r = document.createRange();
+        r.setStart(no, de);
+        r.setEnd(no, ate);
+        return r.getBoundingClientRect();
+      };
+      return { fimDo1: faixa(0, corte - 1).bottom, topoDo2: faixa(corte, corte + 3).top };
+    });
+    expect(topoDo2).toBeGreaterThanOrEqual(fimDo1);
     if (process.env.CAPTURA) await page.screenshot({ path: process.env.CAPTURA, fullPage: true });
   });
 

@@ -373,7 +373,8 @@ renda da carteira (`.renda-tabela`, `.renda-grafico`, `.renda-origem`,
 **Relatório e dossiê** — `.rel-poster`/`.rel-veredito-linha`/`.rel-dot` na capa
 editorial e no seletor de meses · `.rel-selo`, com glifo, texto e cor ·
 `.grifo--amber` no box do que não funcionou · `.dossie-grifo` no "quebra se" da
-tese · `.dossie-pede-revisao` quando a tese **sem plantio** pede revisão ·
+tese, um item por linha (`white-space: pre-line`) ·
+`.dossie-pede-revisao` quando a tese **sem plantio** pede revisão ·
 aba Tese (7a.CT.1): `.dossie-visao` com a lista numerada e `.dossie-plantio`,
 `details.dossie-recolhido` para Adendos e Resumo do ano · aba Olho:
 `section.dossie-vigilia` ("O que o Olho acompanha") e o diário (`.dossie-tl`);
