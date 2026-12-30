@@ -18,7 +18,7 @@
   <script src="js/comite.js?v=12"></script>
   <script src="js/olho.js?v=3"></script>
   <script src="js/reserva.js?v=1"></script>
-  <script src="js/conferencia.js?v=1"></script>
+  <script src="js/conferencia.js?v=2"></script>
   <script src="js/retorno.js?v=2"></script>
   <script src="js/navegacao.js?v=10"></script>
   <script src="js/app.js?v=114"></script>
@@ -1331,6 +1331,17 @@
              na mesma linha de razão. x-if: sem item (ou sem payload) o nó não
              existe e nenhum espaço fica reservado. Nada aqui é somado. O código
              é público e não nomeia a instituição. -->
+        <!-- 7a.DA — leitura incompleta da corretora: um aviso só, no mesmo estilo,
+             antes das notas. O job decide quando ele existe. -->
+        <template x-if="conferenciaIncompleta()">
+          <section class="conferencia" data-testid="conferencia-incompleta" aria-labelledby="conferencia-incompleta-titulo">
+            <p class="conferencia__titulo" id="conferencia-incompleta-titulo">Leitura da corretora incompleta</p>
+            <p class="conferencia__explica" x-text="conferenciaIncompletaTexto()"></p>
+            <p class="conferencia__fonte" data-testid="conferencia-incompleta-fonte"
+               :class="{ 'is-desatualizada': conferenciaDesatualizada() }"
+               x-text="conferenciaIncompletaFonteTexto()"></p>
+          </section>
+        </template>
         <template x-if="conferenciaVisivel()">
           <section class="conferencia" data-testid="conferencia" aria-labelledby="conferencia-titulo">
             <div class="conferencia__linha">

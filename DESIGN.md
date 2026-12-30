@@ -389,7 +389,8 @@ cada ativo, com os graus em forma mais texto, e aparece no Hoje, na Alocação e
 numa linha de texto no índice do Diagnóstico; no Hoje, também uma linha ◆ por
 evento societário vigente, em `--ink`, e "A vigília não carregou" quando o
 payload falha · a reserva de emergência, que fica **fora** do hero e
-não é somada a número nenhum da carteira · o bloco de notas pendentes.
+não é somada a número nenhum da carteira · o bloco de notas pendentes ·
+o aviso de leitura incompleta da corretora, no mesmo estilo e só nessa tela.
 
 **Comuns** — `.card` (aninhamento de no máximo dois níveis) · `.grifo`
 (`border-left: 3px solid var(--accent)`, raio `0 14px 14px 0`, fundo

@@ -42,7 +42,7 @@ type Condicoes = { vigilia: boolean; notas: boolean; relatorio: boolean };
 const TODAS: Condicoes = { vigilia: true, notas: true, relatorio: true };
 const NENHUMA: Condicoes = { vigilia: false, notas: false, relatorio: false };
 
-async function abrir(page: Page, c: Condicoes, o: { tema?: "dark" | null; erros?: string[] } = {}) {
+async function abrir(page: Page, c: Condicoes, o: { tema?: "dark" | null; erros?: string[]; incompleta?: any } = {}) {
   await page.route("**/portfolio.json.enc", (r) => r.fulfill({ status: 200, body: PORTFOLIO, contentType: "text/plain" }));
   await page.route("**/relatorios_index.json.enc", (r) => r.fulfill({ status: 200, body: IDX_REL, contentType: "text/plain" }));
   await page.route("**/dossies_index.json.enc", (r) => r.fulfill({ status: 200, body: IDX_DOSSIES, contentType: "text/plain" }));
@@ -55,7 +55,7 @@ async function abrir(page: Page, c: Condicoes, o: { tema?: "dark" | null; erros?
     body: JSON.stringify({ cifra: cifrar(JSON.stringify(olho)), gravada_em: new Date().toISOString() }),
   }));
   // Falsa = a conferência chega sem item.
-  const conf = { versao: 1, lido_em: iso(2 * HORA), itens: c.notas ? NOTAS : [] };
+  const conf = { versao: 1, lido_em: iso(2 * HORA), itens: c.notas ? NOTAS : [], ...(o.incompleta ? { incompleta: o.incompleta } : {}) };
   await page.route("**/conferencia", (r) => r.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ cifra: cifrar(JSON.stringify(conf)), gravada_em: iso(HORA) }),
@@ -222,6 +222,15 @@ test("Notas pendentes no Hoje: com conferência pendente o alerta aparece acima 
   expect((await l.boundingBox())!.y).toBeLessThan(r7d.y);
   await l.click();
   await expect(page.getByTestId("conferencia")).toBeVisible();
+});
+
+// 7a.DA: a leitura incompleta mora só na tela Reserva.
+test("leitura incompleta da corretora não entra no Pede atenção", async ({ page }) => {
+  await abrir(page, NENHUMA, { incompleta: { desde: "2026-10-16", posicoes: 5 } });
+  await expect(page.getByTestId("pede-atencao")).toHaveCount(0);
+  // Controle: o aviso chegou mesmo, e está na tela dele.
+  await page.evaluate(() => { location.hash = "#/raiox/reserva"; });
+  await expect(page.getByTestId("conferencia-incompleta")).toBeVisible();
 });
 
 test.describe("Pede atenção: 375×667, claro e Plantão", () => {

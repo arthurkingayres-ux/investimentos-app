@@ -337,3 +337,98 @@ test("ao voltar ao app, busca de novo: a lista nova substitui a velha", async ({
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByTestId("conferencia")).toHaveCount(0, { timeout: 10_000 });
 });
+
+// ── 7a.DA: leitura incompleta da corretora ──────────────────────────────────
+// O job tira as posições zeradas de `itens` e manda `incompleta`; o app só mostra.
+const ddmmAtras = (dias: number) => {
+  const d = new Date(Date.now() - dias * 24 * HORA);
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return { iso: `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`, curta: `${dois(d.getDate())}/${dois(d.getMonth() + 1)}` };
+};
+const DESDE = ddmmAtras(1);
+const incompleto = (itens: any[] = [], mudar?: (p: any) => void) =>
+  payload(itens, (p) => { p.incompleta = { desde: DESDE.iso, posicoes: 5 }; p.zeradas_desde = DESDE.iso; mudar?.(p); });
+const TEXTO_INCOMPLETA =
+  "Leitura da corretora incompleta 5 posições vieram zeradas, sem venda registrada. Os números da carteira não mudam. " +
+  `Desde ${DESDE.curta} pelo Open Finance`;
+
+for (const largura of [390, 375]) {
+  for (const tema of [null, "dark"] as const) {
+    const nome = `${largura} ${tema ? "Plantão" : "claro"}`;
+    test(`[${nome}] leitura incompleta sem itens: só o aviso, com o texto inteiro travado`, async ({ page }) => {
+      const erros: string[] = [];
+      await page.setViewportSize({ width: largura, height: 844 });
+      await abrir(page, { payload: incompleto(), tema, erros });
+      const aviso = page.getByTestId("conferencia-incompleta");
+      await expect(aviso).toBeVisible({ timeout: 10_000 });
+      expect(await texto(page, '[data-testid="conferencia-incompleta"]')).toBe(TEXTO_INCOMPLETA);
+      await expect(page.getByTestId("conferencia")).toHaveCount(0);
+      await expect(aviso.locator("a, button, [tabindex]")).toHaveCount(0);
+      await expect(aviso).toBeInViewport();
+      await semTransbordo(page, '[data-testid="conferencia-incompleta"]');
+      const cores = await aviso.evaluate((el) => ({
+        textos: [...el.querySelectorAll("p")].map((e) => getComputedStyle(e).color),
+        fundo: getComputedStyle(document.body).backgroundColor,
+      }));
+      expect(cores.textos).toHaveLength(3);
+      for (const c of cores.textos) expect(contraste(c, cores.fundo)).toBeGreaterThanOrEqual(4.5);
+      await page.screenshot({ path: `test-results/incompleta-${largura}-${tema ?? "claro"}.png` });
+      expect(erros).toEqual([]);
+    });
+
+    test(`[${nome}] leitura incompleta e notas pendentes: os dois blocos, o aviso primeiro`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 844 });
+      await abrir(page, { payload: incompleto(QUATRO), tema });
+      const aviso = page.getByTestId("conferencia-incompleta");
+      await expect(aviso).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId("conferencia-item")).toHaveCount(4);
+      const a = (await aviso.boundingBox())!;
+      const b = (await page.getByTestId("conferencia").boundingBox())!;
+      expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+      await semTransbordo(page, ".tela-reserva");
+      await page.screenshot({ path: `test-results/incompleta-e-notas-${largura}-${tema ?? "claro"}.png` });
+    });
+  }
+}
+
+test("sem o campo, só a lista: nenhum aviso de leitura incompleta", async ({ page }) => {
+  await abrir(page, { payload: payload(UM, (p) => { p.zeradas_desde = DESDE.iso; }) });
+  await expect(page.getByTestId("conferencia-item")).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.getByTestId("conferencia-incompleta")).toHaveCount(0);
+});
+
+test("leitura incompleta desatualizada: mais de 48 h, palavra escrita e cor de aviso", async ({ page }) => {
+  const p = incompleto([], (x) => { x.lido_em = iso(49 * HORA); });
+  await abrir(page, { payload: p });
+  const fonte = page.getByTestId("conferencia-incompleta-fonte");
+  await expect(fonte).toHaveText(`Desatualizada: conferida em ${await ddmmNaPagina(page, p.lido_em)} pelo Open Finance`, { timeout: 10_000 });
+  await expect(fonte).toHaveClass(/is-desatualizada/);
+});
+
+test("leitura incompleta: bloquear a sessão tira o aviso da tela", async ({ page }) => {
+  await abrir(page, { payload: incompleto() });
+  await expect(page.getByTestId("conferencia-incompleta")).toBeVisible({ timeout: 10_000 });
+  await irAoHoje(page);
+  await page.locator(".btn-bloquear").click();
+  await expect(page.getByTestId("conferencia-incompleta")).toHaveCount(0);
+});
+
+test.describe("incompleta malformada: ignorada, e os itens ficam", () => {
+  const bom = { desde: DESDE.iso, posicoes: 5 };
+  const casos: [string, any][] = [
+    ["null", null], ["texto", "sim"], ["lista", [bom]], ["sem desde", { posicoes: 5 }],
+    ["desde em dd/mm", { ...bom, desde: "29/12/2026" }], ["mês 13", { ...bom, desde: "2026-13-01" }],
+    ["30 de fevereiro", { ...bom, desde: "2026-02-30" }],
+    ["zero posições", { ...bom, posicoes: 0 }], ["posições em texto", { ...bom, posicoes: "5" }],
+    ["posições fracionárias", { ...bom, posicoes: 3.5 }],
+  ];
+  for (const [nome, valor] of casos) {
+    test(nome, async ({ page }) => {
+      const erros: string[] = [];
+      await abrir(page, { payload: payload(UM, (p) => { p.incompleta = valor; }), erros });
+      await expect(page.getByTestId("conferencia-item")).toHaveCount(1, { timeout: 10_000 });
+      await expect(page.getByTestId("conferencia-incompleta")).toHaveCount(0);
+      expect(erros).toEqual([]);
+    });
+  }
+});

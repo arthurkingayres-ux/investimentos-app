@@ -16,6 +16,10 @@
 // Payload fora dessa forma, inteiro, é tratado como indisponível: o bloco não
 // aparece (nunca uma lista pela metade).
 //
+// Opcional (7a.DA): incompleta {desde: "aaaa-mm-dd", posicoes: n}, quando várias
+// posições vieram zeradas sem venda. O job já as tirou de itens e já aplicou o
+// prazo; aqui é só mostrar. Malformada, é ignorada e os itens ficam.
+//
 // Mixin do componente raiz (`...window.conferenciaBloco()`); precisa de
 // `this.segredo`. O claro vive só em memória e sai no "Bloquear sessão".
 
@@ -50,6 +54,17 @@
     }
     if (i.tipo === "posicao") return texto(i.ticker);
     return false;
+  }
+
+  function dataReal(data) {
+    if (typeof data !== "string" || !RE_DATA.test(data)) return false;
+    const d = new Date(`${data}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === data;
+  }
+
+  // O texto é plural: o job só manda o aviso com 3 posições ou mais.
+  function incompletaValida(i) {
+    return !!i && typeof i === "object" && dataReal(i.desde) && Number.isInteger(i.posicoes) && i.posicoes > 1;
   }
 
   function valida(p) {
@@ -133,6 +148,26 @@
 
       conferenciaData(data) {
         return ddmmaaaa(data);
+      },
+
+      // O aviso de leitura incompleta, ou null. Não entra no "Pede atenção".
+      conferenciaIncompleta() {
+        const i = this.conferencia?.incompleta;
+        return incompletaValida(i) ? i : null;
+      },
+
+      conferenciaIncompletaTexto() {
+        const i = this.conferenciaIncompleta();
+        return i
+          ? `${i.posicoes} posições vieram zeradas, sem venda registrada. Os números da carteira não mudam.`
+          : "";
+      },
+
+      conferenciaIncompletaFonteTexto() {
+        const i = this.conferenciaIncompleta();
+        if (!i) return "";
+        if (this.conferenciaDesatualizada()) return this.conferenciaFonteTexto();
+        return `Desde ${ddmmaaaa(i.desde).slice(0, 5)} pelo Open Finance`;
       },
 
       conferenciaDesatualizada() {
