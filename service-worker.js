@@ -35,9 +35,9 @@
 // shell. O bump forca o SW novo a re-baixar o shell JA com os cabecalhos.
 // v151 (7a.CZ.1): o critério da aba Tese sai um item por linha (app.css v108).
 // v152 (7a.DA.1): aviso de leitura incompleta na tela Reserva (conferencia.js v2).
-// v153 (7a.DC.1): tokens novos, modo discreto, olho/tema/cadeado no topo e barra
+// v154 (7a.DC.1): tokens novos, modo discreto, olho/tema/cadeado no topo e barra
 // flutuante (app.css, format.js, app.js, transitions.js).
-const CACHE_VERSION = "v153";
+const CACHE_VERSION = "v154";
 const CACHE_SHELL = `carteira-shell-${CACHE_VERSION}`;
 const CACHE_DADOS = `carteira-dados-${CACHE_VERSION}`;
 

@@ -1346,7 +1346,8 @@ const _consCache = new WeakMap();
 function consMemo(c, pedida, clique) {
   let m = _consCache.get(c);
   if (!m) { m = new Map(); _consCache.set(c, m); }
-  const chave = `${pedida}|${clique}`;
+  // O modo discreto entra na chave: o texto montado traz valor em reais.
+  const chave = `${pedida}|${clique}|${window.discreto.ligado}`;
   if (!m.has(chave)) m.set(chave, consMontar(c, pedida, clique));
   return m.get(chave);
 }
@@ -2404,10 +2405,15 @@ document.addEventListener("alpine:init", () => {
     _redesenharGrafico() {
       if (!this.json) return;
       if (this.rota === "proventos") this.renderProventosGrafico();
-      if (this.rota === "patrimonio") this.hidratarPatrimonio();
+      if (this.rota === "patrimonio" && this.echartsPatr) {
+        const { start, end } = this.echartsPatr.getOption().dataZoom[0];
+        this.renderPatrimonioGrafico();
+        if (this.echartsPatr) this.echartsPatr.dispatchAction({ type: "dataZoom", start, end });
+      }
       if (this.rota !== "rentabilidade") return;
-      const { chave, iIni, iFim } = this.rent2;
+      const { chave, iIni, iFim, linhaUsuario } = this.rent2;
       this.hidratarRentabilidade();
+      if (linhaUsuario) this.rent2EscolherLinha(linhaUsuario);
       const ctx = this._rentCtx;
       if (chave || !ctx || !this.echartsRent) return;
       // Período livre: a hidratação volta à janela padrão; repõe a dele.

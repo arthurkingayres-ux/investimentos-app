@@ -29,13 +29,17 @@ async function vazamentos(page: Page): Promise<string[]> {
 }
 
 for (const t of [...TELAS, ...VARIACOES]) {
-  test(`discreto: ${t.nome} não deixa valor nem cota na página`, async ({ page }) => {
+  test(`discreto: ${t.nome} não deixa valor nem cota na página, e devolve tudo ao desligar`, async ({ page }) => {
     await abrirSessao(page, { discreto: true, portfolio: t.portfolio });
     await abrirTela(page, t);
     expect(await vazamentos(page)).toEqual([]);
     // Percentual e ponto não mudam: são os mesmos da referência.
     const pct = (ns: string[]) => ns.filter((n) => /(?:%|pp|pontos?)$/.test(n));
     expect(pct(await numerosDaTela(page, t))).toEqual(pct(REFERENCIA[t.nome]));
+    // Aberta já com o modo ligado, ela tem de devolver tudo ao desligar: nenhum
+    // texto guardado em cache ou estado pode ficar com a máscara dentro.
+    await page.getByRole("button", { name: /^Modo discreto/ }).click();
+    await expect.poll(() => numerosDaTela(page, t)).toEqual(REFERENCIA[t.nome]);
   });
 }
 
@@ -109,4 +113,34 @@ test("mascarar: moeda e cotas somem; percentual, data e ticker ficam", async ({ 
   expect(r.aberto).toBe(true);
   expect(r.fechado).toEqual(["R$ ••••", "−R$ ••••", "R$ ••••", "US$ ••••", "US$ ••••", "R$ •••• e R$ ••••",
     "••• cotas de VOO", "19,6% em 20/08/2026", "HGLG11", "—"]);
+});
+
+test("Histórico mantém a janela arrastada, e a ponte a linha tocada, ao tocar no olho e no tema", async ({ page }) => {
+  await abrirSessao(page);
+  const dado = (f: string) => page.evaluate((e) => new Function("d", "return " + e)((window as any).Alpine.$data(document.querySelector("main"))), f);
+  await abrirTela(page, TELAS.find((x) => x.nome === "historico")!);
+  const janela = () => dado("(() => { const z = d.echartsPatr.getOption().dataZoom[0]; return [Math.round(z.start), Math.round(z.end)]; })()");
+  await dado('d.echartsPatr.dispatchAction({ type: "dataZoom", start: 30, end: 80 })');
+  const antes = await janela();
+  expect(antes).not.toEqual([0, 100]);
+  for (const b of [/^Modo discreto/, /^Alternar tema/]) {
+    await dado("void (d.echartsPatr.velho = true)");
+    await page.getByRole("button", { name: b }).click();
+    await expect.poll(() => dado("!!d.echartsPatr && !d.echartsPatr.velho")).toBe(true);
+    await expect.poll(janela).toEqual(antes);
+  }
+
+  await abrirTela(page, TELAS.find((x) => x.nome === "rentabilidade")!);
+  const sel = () => dado("d.rent2.vista.linhaSel");
+  const padrao = await sel();
+  const ids = await page.locator('[data-testid="ponte-linha"]').evaluateAll((e) => e.map((x) => x.getAttribute("data-linha")));
+  const outra = ids.find((x) => x !== padrao)!;
+  await page.locator(`[data-testid="ponte-linha"][data-linha="${outra}"]`).click();
+  await expect.poll(sel).toBe(outra);
+  for (const b of [/^Modo discreto/, /^Alternar tema/]) {
+    await dado("void (d.echartsRent.velho = true)");
+    await page.getByRole("button", { name: b }).click();
+    await expect.poll(() => dado("!!d.echartsRent && !d.echartsRent.velho")).toBe(true);
+    await expect.poll(sel).toBe(outra);
+  }
 });
