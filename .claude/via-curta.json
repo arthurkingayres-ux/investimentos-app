@@ -6,7 +6,7 @@
     "worker/**", "wrangler.jsonc", "service-worker.js", "js/crypto.js", "*.json.enc", "olho", "reserva",
     "conferencia", "js/aportar.js", "js/app.js", "js/comite.js", "js/olho.js", "js/reserva.js",
     "js/conferencia.js", "scripts/ci/**", "js/vendor/**", "tests/_headers.mjs", "tests/worker/**",
-    "tests/fixtures/**", "tests/screenshots/**", "tests/e2e/*-comum.ts", "tests/e2e/numeros-referencia.ts", "tests/e2e/esperar-resume.ts",
+    "tests/fixtures/**", "tests/screenshots/**", "tests/e2e/*-comum.ts", "tests/e2e/numeros-referencia.ts", "tests/e2e/paridade-numeros.spec.ts", "tests/e2e/esperar-resume.ts",
     "tests/e2e/csp.spec.ts", "tests/e2e/fixtures-rastreados.spec.ts", "tests/e2e/worker-config.spec.ts",
     "tests/e2e/lock-higiene.spec.ts", "tests/e2e/cache-bust.spec.ts", "tests/e2e/job-timeout.spec.ts",
     "tests/e2e/alerta-falha.spec.ts", "tests/e2e/sw-*.spec.ts", "tests/e2e/offline.spec.ts",
