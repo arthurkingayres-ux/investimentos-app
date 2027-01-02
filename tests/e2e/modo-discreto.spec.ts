@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { REFERENCIA } from "./numeros-referencia";
 import { TELAS, VARIACOES, abrirSessao, abrirTela, numerosDaTela } from "./numeros-comum";
 
 // Fase 7a.DC.1, critério 3: com o olho fechado, nenhum valor em moeda e nenhuma
@@ -32,6 +33,9 @@ for (const t of [...TELAS, ...VARIACOES]) {
     await abrirSessao(page, { discreto: true, portfolio: t.portfolio });
     await abrirTela(page, t);
     expect(await vazamentos(page)).toEqual([]);
+    // Percentual e ponto não mudam: são os mesmos da referência.
+    const pct = (ns: string[]) => ns.filter((n) => /(?:%|pp|pontos?)$/.test(n));
+    expect(pct(await numerosDaTela(page, t))).toEqual(pct(REFERENCIA[t.nome]));
   });
 }
 
@@ -63,7 +67,10 @@ test("alternar com a tela aberta: esconde na hora, devolve os mesmos números e 
     await expect.poll(() => numerosDaTela(page, t), { message: nome }).toEqual(antes);
   }
   await olho.click();
-  expect(await page.evaluate(() => localStorage.getItem("discreto"))).toBe("1");
+  await page.reload();
+  await expect(page.locator("main section:visible").first()).toBeVisible({ timeout: 10_000 });
+  await expect(olho).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => vazamentos(page)).toEqual([]);
 });
 
 test("período livre da Rentabilidade e cor do gráfico sobrevivem a olho e tema", async ({ page }) => {
@@ -80,8 +87,11 @@ test("período livre da Rentabilidade e cor do gráfico sobrevivem a olho e tema
   });
   await page.waitForTimeout(500);
   const antes = await estado();
+  const cor = () => page.evaluate(() => (window as any).Alpine.$data(document.querySelector("main")).echartsRent.getOption().series[0].lineStyle.color);
+  expect(await cor()).toBe("#0a5a45");
   await page.locator("button.theme-toggle").click();
   await expect.poll(estado).toEqual(antes);
+  expect(await cor()).toBe("#5fd3a6");
   await page.getByRole("button", { name: /^Modo discreto/ }).click();
   await expect.poll(estado).toEqual(antes);
 });

@@ -3995,8 +3995,8 @@ button.ponte-degrau { cursor: pointer; }
 }
 
 /* ── 7a.CC — cabeçalho de grupo e faixa de telas (spec 7a.CC §5.3) ─────────
-   Fixo no topo, só em tela-membro. Mesmo tratamento funcional da barra de
-   baixo (--tab-bg + blur 14px + hairline --tab-bar-border), não decoração.
+   Fixo no topo, só em tela-membro. Fundo opaco
+   (--papel): o que rola por baixo não interfere na leitura.
    Sangra até a borda de <main> (margem negativa = padding de <main>) para o
    fundo cobrir a largura toda; respeita o recorte do aparelho no topo. */
 .grupo-cab {

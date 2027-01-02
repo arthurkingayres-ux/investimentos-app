@@ -21,9 +21,10 @@ for (const largura of [320, 390]) {
           alvos: bs.map((b) => [b.width, b.height, b.top >= 0 && b.bottom <= 60]),
           titulo: tit.length > 0 && tit[0].top >= 0 && tit[0].bottom <= 60 && tit[0].right <= bs[0].left,
           estouro: document.documentElement.scrollWidth > window.innerWidth,
+          mono: Array.from(document.querySelectorAll("main *")).filter((e) => vis(e) && /mono/i.test(getComputedStyle(e).fontFamily)).map((e) => e.tagName + "." + e.className),
         };
       });
-      expect(r, t.nome).toEqual({ alvos: [[44, 44, true], [44, 44, true], [44, 44, true]], titulo: true, estouro: false });
+      expect(r, t.nome).toEqual({ alvos: [[44, 44, true], [44, 44, true], [44, 44, true]], titulo: true, estouro: false, mono: [] });
     }
   });
 }
@@ -94,3 +95,12 @@ test("os quatro períodos da Rentabilidade cabem numa linha a 375px", async ({ p
   expect(topos).toHaveLength(4);
   expect(new Set(topos).size).toBe(1);
 });
+
+for (const nome of ["ativo", "diagnostico", "aportar"]) {
+  test(`cadeado também bloqueia a partir de: ${nome}`, async ({ page }) => {
+    await abrirSessao(page);
+    await abrirTela(page, TELAS.find((x) => x.nome === nome)!);
+    await page.getByRole("button", { name: "Bloquear sessão" }).click();
+    await expect(page.locator(".pin-screen")).toBeVisible();
+  });
+}
