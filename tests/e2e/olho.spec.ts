@@ -22,7 +22,7 @@ test.describe("Olho: Hoje", () => {
     const linha = page.getByTestId("pede-atencao-vigilia:EMPR3");
     await expect(linha).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('[data-testid^="pede-atencao-vigilia"]')).toHaveCount(1);
-    await expect(linha).toHaveText(/^\s*▲\s*EMPR3: tese sob ameaça\s*›\s*$/);
+    await expect(linha).toHaveText(/^\s*▲\s*EMPR3: tese sob ameaça\s*$/);
     await expect(linha.locator(".olho-glifo")).toHaveAttribute("aria-hidden", "true");
     const caixa = await linha.boundingBox();
     expect(caixa!.height).toBeGreaterThanOrEqual(44);

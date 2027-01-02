@@ -73,30 +73,17 @@ test.describe("7a.BG.1 — cripto fora da carteira", () => {
   // total 258.000 = carteira 237.360 + cripto 20.640; carteira_br 149.640;
   // eua 87.720. br_brl (170.280) segue com a cripto e NÃO é o R$ do split.
 
-  async function abrirSplit(page: Page) {
-    await page.locator(".hero").click();
-    await expect(page.locator("#hero-eyebrow")).toHaveText("Divisão Brasil · EUA");
-    await expect(page.locator(".hero-body .hero-face.on .hero-split")).toBeVisible();
-  }
-
   const RODAPE = '[data-testid="cripto-rodape"]';
   const pctNum = (t: string) => parseFloat(t.replace("%", "").replace(",", ".").trim());
 
-  test("hero split: Brasil + EUA = 100% da carteira, R$ Brasil sem a cripto, rodapé com a cripto", async ({ page }) => {
+  const divisao = (page: Page) => page.getByTestId("hoje-divisao");
+  const pcts = async (page: Page) => (await divisao(page).locator(".fatia b").allInnerTexts()).map(pctNum);
+
+  test("divisão do Hoje: Brasil + EUA = 100% da carteira, R$ Brasil sem a cripto, linha com a cripto", async ({ page }) => {
     await autenticar(page);
-    await abrirSplit(page);
-    const face = page.locator(".hero-body .hero-face.on");
-    const cols = face.locator(".hero-split .col");
-    await expect(cols.nth(0).locator(".num")).toHaveText("R$ 149.640,00");
-    await expect(cols.nth(1).locator(".num")).toHaveText("R$ 87.720,00");
-    const br = pctNum(await cols.nth(0).locator(".pct").innerText());
-    const eua = pctNum(await cols.nth(1).locator(".pct").innerText());
-    expect(br).toBe(63.0);   // 149.640 / 237.360
-    expect(eua).toBe(37.0);  // 87.720 / 237.360
-    expect(br + eua).toBeCloseTo(100, 5);
-    const rodape = face.locator(RODAPE);
-    await expect(rodape).toHaveCount(1);
-    await expect(rodape).toHaveText(/^\+\s?R\$\s20\.640,00 em cripto, fora da divisão$/);
+    await expect(divisao(page).getByTestId("divisao-valores")).toHaveText(/^R\$\s149\.640,00 no Brasil · R\$\s87\.720,00 nos EUA$/);
+    expect(await pcts(page)).toEqual([63.0, 37.0]); // 149.640 e 87.720 sobre 237.360
+    await expect(divisao(page).locator(RODAPE)).toHaveText(/^\+\s?R\$\s20\.640,00 em cripto, fora da divisão$/);
   });
 
   test("alocação: soma dos 'atual' fecha 100%, nenhuma categoria Cripto, rodapé com a cripto", async ({ page }) => {
@@ -123,11 +110,8 @@ test.describe("7a.BG.1 — cripto fora da carteira", () => {
 
   test("cripto_brl = 0: sem rodapé no hero e na alocação", async ({ page }) => {
     await autenticar(page, "portfolio_cripto_zero.test.json.enc");
-    await abrirSplit(page);
-    await expect(page.locator(`.hero-body ${RODAPE}`)).toHaveCount(0);
-    // o split continua sobre a carteira (= total, sem cripto)
-    const cols = page.locator(".hero-body .hero-face.on .hero-split .col");
-    await expect(cols.nth(0).locator(".pct")).toHaveText("63,0%");
+    expect(await pcts(page)).toEqual([63.0, 37.0]);
+    await expect(divisao(page).locator(RODAPE)).toHaveCount(0);
     await page.goto("/#alocacao");
     await expect(page.locator(".tela-alocacao .aloca-cat").first()).toBeVisible();
     await expect(page.locator(`.tela-alocacao ${RODAPE}`)).toHaveCount(0);
@@ -135,14 +119,11 @@ test.describe("7a.BG.1 — cripto fora da carteira", () => {
 
   test("payload 2.30 (pre_v231): split cai em total_brl/br_brl, sem rodapé, sem NaN", async ({ page }) => {
     await autenticar(page, "portfolio_pre_v231.test.json.enc");
-    await abrirSplit(page);
-    const face = page.locator(".hero-body .hero-face.on");
-    const cols = face.locator(".hero-split .col");
-    await expect(cols.nth(0).locator(".num")).toHaveText("R$ 170.280,00"); // br_brl 2.30 INCLUI a cripto
-    await expect(cols.nth(0).locator(".pct")).toHaveText("66,0%"); // 170.280 / 258.000
-    await expect(cols.nth(1).locator(".pct")).toHaveText("34,0%"); // 87.720 / 258.000
-    await expect(face).not.toContainText("NaN");
-    await expect(face.locator(RODAPE)).toHaveCount(0);
+    // br_brl 2.30 INCLUI a cripto: 170.280 e 87.720 sobre 258.000.
+    await expect(divisao(page).getByTestId("divisao-valores")).toHaveText(/^R\$\s170\.280,00 no Brasil/);
+    expect(await pcts(page)).toEqual([66.0, 34.0]);
+    await expect(page.locator("#hero")).not.toContainText("NaN");
+    await expect(divisao(page).locator(RODAPE)).toHaveCount(0);
     await page.goto("/#alocacao");
     await expect(page.locator(".tela-alocacao .aloca-cat").first()).toBeVisible();
     await expect(page.locator(`.tela-alocacao ${RODAPE}`)).toHaveCount(0);

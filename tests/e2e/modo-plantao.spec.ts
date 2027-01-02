@@ -131,12 +131,12 @@ test.describe("7a.S.12 Task 1 — bloco dark + toggle + persist + boot", () => {
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     // --papel escuro = #07100c
     expect(bg).toBe("rgb(7, 16, 12)");
-    const heroBg = await page.evaluate(() => {
-      const el = document.querySelector(".hero");
-      return el ? getComputedStyle(el).backgroundColor : null;
+    // 7a.DC.2: o patrimônio mora direto no papel, em tinta.
+    const hero = await page.evaluate(() => {
+      const cs = getComputedStyle(document.querySelector(".hero")!);
+      return { fundo: cs.backgroundColor, texto: getComputedStyle(document.querySelector("#hero-patrimonio")!).color };
     });
-    // .hero fica escuro nos DOIS temas (override dedicado) — #03110a = rgb(3,17,10)
-    expect(heroBg).toBe("rgb(3, 17, 10)");
+    expect(hero).toEqual({ fundo: "rgba(0, 0, 0, 0)", texto: "rgb(239, 236, 225)" });
   });
 });
 

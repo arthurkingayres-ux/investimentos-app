@@ -59,7 +59,7 @@ test.describe("Hoje › Pede atenção", () => {
     await abrirOlho(page, { payload: duas() });
     const linhas = page.locator('.raiox a[data-testid^="pede-atencao-vigilia:"]');
     await expect(linhas).toHaveCount(2);
-    await expect(page.getByTestId("pede-atencao-vigilia:EMPR3")).toHaveText(/^\s*▲\s*EMPR3: tese sob ameaça\s*›\s*$/);
+    await expect(page.getByTestId("pede-atencao-vigilia:EMPR3")).toHaveText(/^\s*▲\s*EMPR3: tese sob ameaça\s*$/);
     await expect(page.getByTestId("pede-atencao-vigilia:EMPR3")).toHaveAttribute("href", "#ativo/EMPR3");
     await expect(page.getByTestId("pede-atencao-vigilia:FUND11")).toHaveAttribute("href", "#ativo/FUND11");
   });

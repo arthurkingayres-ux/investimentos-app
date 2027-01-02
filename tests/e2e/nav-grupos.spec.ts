@@ -375,7 +375,7 @@ test.describe("7a.CC.1 — voltar por origem", () => {
     await entrar(page);
     await irPara(page, "#rentabilidade"); // grupo aceso antes não é o Raio-X
     await tocarGrupo(page, "raiox");
-    await page.locator(".aporte-item-link").first().click();
+    await page.locator("a.aporte-item").first().click();
     await expect(page.locator(".tela-ativo")).toBeVisible();
     await botaoVoltar(page).click();
     expect(await hashAgora(page)).toBe("");

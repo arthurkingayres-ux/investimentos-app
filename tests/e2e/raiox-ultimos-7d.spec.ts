@@ -129,19 +129,8 @@ test.describe("Raio-X — Últimos 7 dias (7a.J.1.b)", () => {
     await expect(bloco).toBeVisible();
 
     await expect(bloco.locator(".r7d-label")).toHaveText("Últimos 7 dias");
-    const delta = bloco.locator(".r7d-delta");
-    await expect(delta).toContainText("R$");
-    await expect(delta).toHaveClass(/is-positive/);
-
-    const rows = bloco.locator(".r7d-row");
-    await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0).locator("span").first()).toHaveText("Aportes líq.");
-    await expect(rows.nth(1).locator("span").first()).toHaveText("Proventos");
-    await expect(rows.nth(2).locator("span").first()).toHaveText("Mercado");
-
-    // Sinais coloridos: aportes positivo, proventos positivo, mercado negativo
-    await expect(rows.nth(0).locator("span").last()).toHaveClass(/is-positive/);
-    await expect(rows.nth(2).locator("span").last()).toHaveClass(/is-negative/);
+    await expect(bloco.getByTestId("r7d-frase")).toHaveText(
+      /^▲ Subiu R\$\s4\.270,00 \(\+1,60%\): R\$\s11\.300,00 de aportes líquidos, R\$\s500,00 de proventos e [-−]R\$\s7\.530,00 de mercado\.$/);
 
     // Listas: compras (2), vendas (1), proventos (2) populadas
     await expect(bloco.locator('.r7d-lista[data-list="compras"]')).toBeVisible();
@@ -153,14 +142,12 @@ test.describe("Raio-X — Últimos 7 dias (7a.J.1.b)", () => {
     await expect(bloco.locator('.r7d-lista[data-list="proventos"] li')).toHaveCount(2);
   });
 
-  test("bandeiras .flag aparecem em compras/vendas/proventos (BR + EUA)", async ({ page }) => {
+  test("o país do ativo aparece por extenso, sem bandeira em emoji", async ({ page }) => {
     await abrirRaioxComUltimos7d(page, FIXTURE_ATIVA);
-    const bloco = page.locator(".raiox-7d");
-    const flags = bloco.locator(".r7d-lista li .flag");
-    await expect(flags.first()).toHaveText("🇧🇷");
-    // Pelo menos 1 EUA (VOO está nas compras)
-    const flagsAll = await flags.allTextContents();
-    expect(flagsAll).toContain("🇺🇸");
+    await expect(page.locator('.r7d-lista[data-list="compras"] li').nth(0)).toContainText("Brasil");
+    await expect(page.locator('.r7d-lista[data-list="compras"] li').nth(1)).toContainText("EUA");
+    await expect(page.locator(".r7d-movers li").nth(1)).toContainText("EUA");
+    expect(await page.locator(".raiox").innerText()).not.toMatch(/\p{Regional_Indicator}|★|☞/u);
   });
 
   test("semana calma: headline + decomp visíveis; listas escondidas", async ({ page }) => {
@@ -168,11 +155,7 @@ test.describe("Raio-X — Últimos 7 dias (7a.J.1.b)", () => {
 
     const bloco = page.locator(".raiox-7d");
     await expect(bloco).toBeVisible();
-    await expect(bloco.locator(".r7d-delta")).toContainText("R$");
-    await expect(bloco.locator(".r7d-delta")).toHaveClass(/is-negative/);
-
-    // Decomp 3 rows sempre presentes
-    await expect(bloco.locator(".r7d-row")).toHaveCount(3);
+    await expect(bloco.getByTestId("r7d-frase")).toHaveText(/^▼ Caiu R\$\s1\.200,00 \([-−]0,50%\): /);
 
     // Listas hidden por x-show (display:none)
     await expect(bloco.locator('.r7d-lista[data-list="compras"]')).toBeHidden();
@@ -250,7 +233,7 @@ test.describe("Raio-X — Movers de mercado (7a.J.2.b)", () => {
     await expect(itens).toHaveCount(6);
 
     // Ordem do array preservada: 3 altas (desc) seguidas de 3 baixas (asc).
-    const tickers = await itens.locator(".tk").allTextContents();
+    const tickers = await itens.locator(".tk > span").allTextContents();
     expect(tickers).toEqual(["PETR4", "VOO", "ITSA4", "BBAS3", "EGIE3", "KNRI11"]);
   });
 
@@ -280,24 +263,17 @@ test.describe("Raio-X — Movers de mercado (7a.J.2.b)", () => {
     expect(ultimaRs).toMatch(/^[-−]/);
   });
 
-  test("bandeiras BR + EUA presentes nos movers", async ({ page }) => {
-    await abrirRaioxComUltimos7d(page, FIXTURE_ATIVA);
-    const flags = await page.locator(".r7d-movers li .flag").allTextContents();
-    expect(flags).toContain("🇧🇷");
-    expect(flags).toContain("🇺🇸");
-  });
-
   test("seção oculta quando variacao_mercado vazio", async ({ page }) => {
     await abrirRaioxComUltimos7d(page, FIXTURE_CALMA);
     await expect(page.locator(".r7d-movers")).toBeHidden();
   });
 
-  test("ordem DOM dentro do bloco: decomp → movers → listas", async ({ page }) => {
+  test("ordem DOM dentro do bloco: frase → movers → listas", async ({ page }) => {
     await abrirRaioxComUltimos7d(page, FIXTURE_ATIVA);
     const ordem = await page.evaluate(() => {
       const bloco = document.querySelector(".raiox-7d");
       if (!bloco) return null;
-      const decomp = bloco.querySelector(".r7d-decomp");
+      const decomp = bloco.querySelector(".r7d-frase");
       const movers = bloco.querySelector(".r7d-movers");
       const listas = bloco.querySelector(".r7d-listas");
       const idx = (el: Element | null) =>
@@ -319,7 +295,7 @@ test.describe("Raio-X — Movers de mercado (7a.J.2.b)", () => {
 
   test("movers: dados e ordem preservados", async ({ page }) => {
     await abrirRaioxComUltimos7d(page, FIXTURE_ATIVA);
-    const tickers = await page.locator(".r7d-movers li .tk").allTextContents();
+    const tickers = await page.locator(".r7d-movers li .tk > span").allTextContents();
     expect(tickers).toEqual(["PETR4", "VOO", "ITSA4", "BBAS3", "EGIE3", "KNRI11"]);
   });
 });

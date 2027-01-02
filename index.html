@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=110">
+  <link rel="stylesheet" href="css/app.css?v=111">
   <script src="js/vendor/echarts.min.js?v=40"></script>
   <script src="js/echarts-theme.js?v=42"></script>
   <script src="js/crypto.js?v=64"></script>
@@ -17,11 +17,11 @@
   <script src="js/aportar.js?v=42"></script>
   <script src="js/comite.js?v=12"></script>
   <script src="js/olho.js?v=3"></script>
-  <script src="js/reserva.js?v=1"></script>
+  <script src="js/reserva.js?v=2"></script>
   <script src="js/conferencia.js?v=2"></script>
   <script src="js/retorno.js?v=2"></script>
   <script src="js/navegacao.js?v=10"></script>
-  <script src="js/app.js?v=117"></script>
+  <script src="js/app.js?v=118"></script>
   <script defer src="js/vendor/alpine.min.js?v=40"></script>
   <script src="js/sw-update.js?v=2"></script>
 </head>
@@ -197,70 +197,65 @@
         <!-- 7a.CC: o nome do grupo e o toggle de tema moram no .grupo-cab. -->
         <h1 class="sr-only">Raio X</h1>
 
-        <!-- 7a.S.5: o hero virou um card de facetas — tap/Enter/Space/dots
-             ciclam 4 fatos read-only (patrimônio · divisão BR/EUA · variação
-             7d · desde a origem). O conteúdo de #hero-body é gerido de forma
-             imperativa (montarHeroFacetas/_renderHeroFace), no mesmo espírito
-             de ativarCountUpHero — evita a reatividade do Alpine disputar com
-             a transição de duas camadas (.hero-face.out/.on). -->
-        <div class="hero"
-             id="hero"
-             role="button"
-             tabindex="0"
-             aria-label="Patrimônio — toque para alternar a leitura"
-             x-init="montarHeroFacetas()"
-             @click="ciclarHeroFacet()"
-             @keydown.enter.prevent="ciclarHeroFacet()"
-             @keydown.space.prevent="ciclarHeroFacet()">
-          <div class="hero-meta">
-            <p class="hero-label" id="hero-eyebrow">Patrimônio total</p>
-            <!-- 7a.AE.3: este slot mostrava `atualizado_em` — o carimbo de
-                 PUBLICAÇÃO. Numa noite ruim ele dizia "19 ago · 00:27" enquanto
-                 a tela exibia o fechamento de 17/08. Não era ausência de
-                 informação: era um sinal de frescor ERRADO ocupando o lugar.
-                 O carimbo continua existindo (toast de `avaliarAtualizacao`),
-                 mas deixou de ser o único sinal de frescor e deixou de ser
-                 lido como se fosse a data do preço. -->
-            <p class="hero-updated" x-text="frescorTexto()"></p>
-          </div>
-          <div class="hero-body" id="hero-body" aria-live="polite"></div>
-          <div class="hero-facets" aria-label="Facetas do patrimônio">
-            <template x-for="(label, i) in heroFacetLabels" :key="'fd-' + i">
-              <button type="button"
-                      class="fd"
-                      :class="{ on: i === heroFacetAtivo }"
-                      :aria-current="i === heroFacetAtivo"
-                      :aria-label="'Faceta ' + (i + 1) + ' de 4: ' + label"
-                      @click.stop="irParaFacetHero(i)"
-                      @keydown.stop></button>
-            </template>
-          </div>
-          <div class="hero-hint" :class="{ gone: heroFacetHintGone }" aria-hidden="true">
-            <span>☞</span> toque no número
-          </div>
+        <!-- 7a.DC.2 — o patrimônio direto na página (spec 7a.DC §4.4): número,
+             variação de 7 dias, curva, retorno desde o início e a divisão
+             Brasil/EUA sempre à vista. Sem facetas: nada aqui se esconde. -->
+        <div class="hero" id="hero">
+          <!-- 7a.AE.3: a data é a do FECHAMENTO exibido, nunca o carimbo de publicação. -->
+          <p class="hero-rotulo"><span class="hero-label">Patrimônio</span> <span aria-hidden="true">·</span> <span class="hero-updated" x-text="frescorTexto()"></span></p>
+          <p class="hero-valor" id="hero-patrimonio"><span x-text="hojePatrimonio().inteiro"></span><small x-text="hojePatrimonio().centavos"></small></p>
+          <template x-if="hojeDelta()">
+            <p class="hero-delta" :class="hojeDelta().classe"><span aria-hidden="true" x-text="hojeDelta().seta"></span> <span x-text="hojeDelta().texto"></span></p>
+          </template>
+          <template x-if="!hojeDelta()">
+            <p class="hoje-nota">Ainda sem histórico de 7 dias.</p>
+          </template>
+
+          <template x-if="hojeCurva()">
+            <div class="hoje-curva" data-testid="hoje-curva" role="img" :aria-label="hojeCurva().descricao">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="hoje-curva__area" :d="hojeCurva().area"/><path class="hoje-curva__linha" :d="hojeCurva().linha"/></svg>
+              <p class="hoje-curva__eixo" aria-hidden="true"><span x-text="hojeCurva().inicio"></span><span x-text="hojeCurva().fim"></span></p>
+            </div>
+          </template>
+
+          <!-- O XIRR da janela "Desde" da Rentabilidade, no Total: um só retorno
+               desde o início no app. O toque abre a tela já nessa janela. -->
+          <a class="hoje-desde" data-testid="hoje-desde" href="#rentabilidade" @click.prevent="abrirRentabilidadeDesde()">
+            <span class="hoje-desde__texto"><template x-for="(s, i) in hojeDesde()" :key="i"><span :class="s.b ? 'forte' : null" x-text="s.t"></span></template></span>
+            <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+
+          <template x-if="hojeDivisao()">
+            <div data-testid="hoje-divisao">
+              <a class="estratos" href="#alocacao" :aria-label="hojeDivisao().aria">
+                <span class="fatia fatia--br" :style="'flex-grow:' + hojeDivisao().brPeso">Brasil<b x-text="hojeDivisao().brPct"></b></span>
+                <span class="fatia fatia--eua" :style="'flex-grow:' + hojeDivisao().euaPeso">EUA<b x-text="hojeDivisao().euaPct"></b></span>
+              </a>
+              <p class="hoje-nota"><span data-testid="divisao-valores" x-text="hojeDivisao().valores"></span><template x-if="rodapeCriptoTexto()"><span> · <span data-testid="cripto-rodape" x-text="rodapeCriptoTexto()"></span></span></template></p>
+            </div>
+          </template>
         </div>
 
         <!-- 7a.CC.2 — Pede atenção (spec 7a.CC §5.6, D1): logo abaixo do hero e
-             antes dos "Últimos 7 dias". Lista de bordas finas
-             (família do índice do Diagnóstico), sem card; cada linha leva à tela
+             antes dos "Últimos 7 dias". Um bloco por item (7a.DC.2), e cada um leva à tela
              do assunto. Ordem fixa: teses sob ameaça (uma linha por ativo), eventos societários (7a.CV.3), vigília que não carregou ou parada, notas pendentes, relatório novo.
              x-if: sem item o bloco não existe (nem título, nem espaço). -->
         <template x-if="pedeAtencao.length">
           <section class="pede-atencao" data-testid="pede-atencao" aria-labelledby="pede-atencao-titulo">
-            <p class="pede-atencao__titulo" id="pede-atencao-titulo">Pede atenção</p>
+            <h2 class="pede-atencao__titulo sec" id="pede-atencao-titulo">Pede atenção</h2>
             <ul class="pede-atencao__lista">
               <template x-for="item in pedeAtencao" :key="item.chave">
                 <li>
                   <template x-if="item.href">
-                    <a class="pede-atencao__linha" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
+                    <a class="pede-atencao__linha bloco" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
                        :href="item.href" :data-testid="'pede-atencao-' + item.chave">
                       <span class="pede-atencao__texto"><template x-if="item.glifo"><span class="olho-glifo" aria-hidden="true" x-text="item.glifo"></span></template><span x-text="item.texto"></span></span>
-                      <span class="pede-atencao__chevron" aria-hidden="true">›</span>
+                      <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                     </a>
                   </template>
                   <!-- 7a.CT.2: item sem destino (vigília parada, evento sem tela) é texto, não link. -->
                   <template x-if="!item.href">
-                    <p class="pede-atencao__linha pede-atencao__linha--sem-link" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
+                    <p class="pede-atencao__linha bloco pede-atencao__linha--sem-link" :class="'pede-atencao__linha--' + (item.tipo || item.chave)"
                        :data-testid="'pede-atencao-' + item.chave">
                       <span class="pede-atencao__texto"><template x-if="item.glifo"><span class="olho-glifo" aria-hidden="true" x-text="item.glifo"></span></template><span x-text="item.texto"></span></span>
                     </p>
@@ -288,107 +283,64 @@
           aria-label="Últimos 7 dias"
           x-show="ultimos7dVisivel()"
           x-cloak>
-          <header class="r7d-head">
-            <span class="r7d-label">Últimos 7 dias</span>
-            <span
-              class="r7d-delta"
-              :class="sinalClasse(json.ultimos_7d?.delta_patrim_brl)"
-              x-text="formatDeltaR7d(json.ultimos_7d?.delta_patrim_brl, json.ultimos_7d?.delta_patrim_pct)"></span>
-          </header>
+          <h2 class="r7d-label sec">Últimos 7 dias</h2>
+          <p class="frase r7d-frase" data-testid="r7d-frase"><template x-for="(s, i) in r7dFrase()" :key="i"><span :class="s.b ? 'forte' : null" x-text="s.t"></span></template></p>
 
-          <div class="r7d-decomp">
-            <div class="r7d-row">
-              <span>Aportes líq.</span>
-              <span
-                :class="sinalClasse(json.ultimos_7d?.decomposicao?.aportes_liq_brl)"
-                x-text="formatDecompR7d(json.ultimos_7d?.decomposicao?.aportes_liq_brl)"></span>
-            </div>
-            <div class="r7d-row">
-              <span>Proventos</span>
-              <span
-                :class="sinalClasse(json.ultimos_7d?.decomposicao?.proventos_brl)"
-                x-text="formatDecompR7d(json.ultimos_7d?.decomposicao?.proventos_brl)"></span>
-            </div>
-            <div class="r7d-row">
-              <span>Mercado</span>
-              <span
-                :class="sinalClasse(json.ultimos_7d?.decomposicao?.mercado_brl)"
-                x-text="formatDecompR7d(json.ultimos_7d?.decomposicao?.mercado_brl)"></span>
-            </div>
-          </div>
-
-          <div
-            class="r7d-movers"
-            x-show="(json.ultimos_7d?.variacao_mercado || []).length > 0"
-            x-cloak>
-            <div class="r7d-movers-head">
-              <span class="r7d-movers-title"><span class="r7d-movers-star" aria-hidden="true">★ </span>Variação no mercado</span>
-              <span class="r7d-movers-cap">por impacto · R$</span>
-            </div>
+          <div class="r7d-movers bloco" x-show="(json.ultimos_7d?.variacao_mercado || []).length > 0" x-cloak>
+            <h3 class="r7d-movers-title">Variação no mercado <small>por impacto, em R$</small></h3>
             <ul>
-              <template x-for="(m, i) in (json.ultimos_7d?.variacao_mercado || [])"
-                        :key="m.ticker + '-' + m.moeda + '-' + i">
+              <template x-for="(m, i) in (json.ultimos_7d?.variacao_mercado || [])" :key="m.ticker + '-' + m.moeda + '-' + i">
                 <li>
-                  <span class="arr" :class="sinalClasse(m.impacto_brl)"
-                        aria-hidden="true"
-                        x-text="m.impacto_brl >= 0 ? '▲' : '▼'"></span>
-                  <span class="tk" x-text="m.ticker"></span>
-                  <span class="flag" aria-hidden="true" x-text="m.bandeira"></span>
-                  <span class="rs" :class="sinalClasse(m.impacto_brl)"
-                        x-text="formatBrlSigned(m.impacto_brl)"></span>
-                  <span class="pc"
-                        x-text="m.retorno_pct == null ? '' : formatPct(m.retorno_pct)"></span>
+                  <span class="arr" :class="sinalClasse(m.impacto_brl)" aria-hidden="true" x-text="m.impacto_brl >= 0 ? '▲' : '▼'"></span>
+                  <span class="tk"><span x-text="m.ticker"></span> <small class="pais" x-text="paisDe(m)"></small></span>
+                  <span class="rs" :class="sinalClasse(m.impacto_brl)" x-text="formatBrlSigned(m.impacto_brl)"></span>
+                  <span class="pc" x-text="m.retorno_pct == null ? '' : formatPct(m.retorno_pct)"></span>
                 </li>
               </template>
             </ul>
           </div>
 
-          <!-- 7a.S.5 Task 2: semana ativa mas sem cotação-base pra rankear
-               movers (ticker sem cotação ≤ base_data) — voz em vez de
-               silêncio, sem confundir com "semana calma" (que não mostra
-               nada aqui, de propósito, quando TUDO está vazio). -->
-          <p class="r7d-movers-vazio"
+          <!-- 7a.S.5 Task 2: semana ativa mas sem cotação-base pra rankear: voz em
+               vez de silêncio, sem confundir com "semana calma". -->
+          <p class="r7d-movers-vazio hoje-nota"
              x-show="ultimos7dVisivel() && (json.ultimos_7d?.variacao_mercado || []).length === 0"
              x-cloak>
             Sem destaque de mercado nesta semana.
           </p>
 
           <div class="r7d-listas">
-            <div class="r7d-lista" data-list="compras" x-show="(json.ultimos_7d?.compras || []).length > 0">
+            <div class="r7d-lista bloco" data-list="compras" x-show="(json.ultimos_7d?.compras || []).length > 0">
               <h3>Compras</h3>
               <ul>
                 <template x-for="(item, idx) in (json.ultimos_7d?.compras || [])" :key="'c-' + item.ticker + '-' + item.moeda + '-' + idx">
                   <li>
-                    <span class="ticker" x-text="item.ticker"></span>
+                    <span class="ticker"><span x-text="item.ticker"></span> <small class="pais" x-text="paisDe(item)"></small></span>
                     <span class="qty" x-text="formatQtyR7d(item.quantidade)"></span>
                     <span class="valor" x-text="formatBrl(item.valor_brl)"></span>
-                    <span class="flag" aria-hidden="true" x-text="item.bandeira"></span>
                   </li>
                 </template>
               </ul>
             </div>
-            <div class="r7d-lista" data-list="vendas" x-show="(json.ultimos_7d?.vendas || []).length > 0">
+            <div class="r7d-lista bloco" data-list="vendas" x-show="(json.ultimos_7d?.vendas || []).length > 0">
               <h3>Vendas</h3>
               <ul>
                 <template x-for="(item, idx) in (json.ultimos_7d?.vendas || [])" :key="'v-' + item.ticker + '-' + item.moeda + '-' + idx">
                   <li>
-                    <span class="ticker" x-text="item.ticker"></span>
+                    <span class="ticker"><span x-text="item.ticker"></span> <small class="pais" x-text="paisDe(item)"></small></span>
                     <span class="qty" x-text="formatQtyR7d(item.quantidade)"></span>
                     <span class="valor" x-text="formatBrl(item.valor_brl)"></span>
-                    <span class="flag" aria-hidden="true" x-text="item.bandeira"></span>
                   </li>
                 </template>
               </ul>
             </div>
-            <div class="r7d-lista" data-list="proventos" x-show="(json.ultimos_7d?.proventos || []).length > 0">
+            <div class="r7d-lista bloco" data-list="proventos" x-show="(json.ultimos_7d?.proventos || []).length > 0">
               <h3>Proventos</h3>
               <ul>
                 <template x-for="(item, idx) in (json.ultimos_7d?.proventos || [])" :key="'p-' + item.ticker + '-' + item.tipo + '-' + idx">
                   <li>
-                    <span class="ticker"><span x-text="item.ticker"></span><template x-if="item.provisorio === true"><span class="provento-a-confirmar" data-testid="provento-a-confirmar">a confirmar</span></template></span>
+                    <span class="ticker"><span x-text="item.ticker"></span> <small class="pais" x-text="paisDe(item)"></small><template x-if="item.provisorio === true"><span class="provento-a-confirmar" data-testid="provento-a-confirmar">a confirmar</span></template></span>
                     <span class="qty" x-text="abreviarTipoR7d(item.tipo)"></span>
                     <span class="valor" x-text="formatBrl(item.valor_brl)"></span>
-                    <span class="flag" aria-hidden="true" x-text="item.bandeira"></span>
                   </li>
                 </template>
               </ul>
@@ -396,35 +348,24 @@
           </div>
         </section>
 
-        <section class="aporte-bloco" aria-label="Último aporte">
-          <p class="aporte-label">Último aporte</p>
+        <section class="aporte-bloco" aria-labelledby="ultimo-aporte-titulo">
+          <h2 class="aporte-titulo sec" id="ultimo-aporte-titulo">Último aporte</h2>
           <template x-if="json.ultimo_aporte">
             <div>
-              <div class="aporte-header">
-                <div class="aporte-header-left">
-                  <span class="aporte-data" x-text="formatDataCurta(json.ultimo_aporte.data)"></span>
-                  <span class="aporte-ha"
-                    x-text="json.ultimo_aporte.dias_atras === 0 ? 'hoje' : 'há ' + json.ultimo_aporte.dias_atras + ' dia' + (json.ultimo_aporte.dias_atras === 1 ? '' : 's')">
-                  </span>
-                </div>
-                <span class="aporte-pill" x-text="formatBrl(json.ultimo_aporte.total_brl)"></span>
-              </div>
+              <p class="frase" data-testid="aporte-frase"><template x-for="(s, i) in aporteFrase()" :key="i"><span :class="s.b ? 'forte' : null" x-text="s.t"></span></template></p>
               <template x-for="item in json.ultimo_aporte.itens" :key="item.ticker">
-                <a class="aporte-item aporte-item-link" :href="'#ativo/' + item.ticker">
-                  <span class="flag" aria-hidden="true" x-text="item.bandeira"></span>
-                  <div class="aporte-detalhes">
-                    <span class="aporte-ticker" x-text="item.ticker"></span>
-                    <span class="aporte-meta"
-                      x-text="formatQtyR7d(item.quantidade) + ' cota' + (item.quantidade === 1 ? '' : 's') + ' · ' + formatBrl(item.preco_unitario) + ' por unidade'">
-                    </span>
-                  </div>
-                  <span class="aporte-valor" x-text="formatBrl(item.valor_brl)"></span>
+                <a class="bloco aporte-item" :href="'#ativo/' + item.ticker">
+                  <span class="aporte-item__texto">
+                    <span class="aporte-ticker"><span x-text="item.ticker"></span> <small class="pais" x-text="paisDe(item)"></small></span>
+                    <span class="aporte-meta" x-text="aporteItemTexto(item)"></span>
+                  </span>
+                  <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                 </a>
               </template>
             </div>
           </template>
           <template x-if="!json.ultimo_aporte">
-            <p class="aporte-vazio">Nenhum aporte por aqui ainda.</p>
+            <p class="aporte-vazio hoje-nota">Nenhum aporte por aqui ainda.</p>
           </template>
         </section>
       </section>
@@ -1324,11 +1265,9 @@
              é público e não nomeia a instituição; a origem é "Open Finance". -->
         <section class="reserva" data-testid="reserva" aria-labelledby="reserva-titulo"
                  :aria-busy="reservaEstado === 'carregando'">
-          <div class="reserva__linha">
-            <p class="reserva__titulo" id="reserva-titulo">Reserva</p>
-            <p class="reserva__valor" data-testid="reserva-valor"
-               :class="{ 'is-vazio': !reserva }" x-text="reservaValorTexto()"></p>
-          </div>
+          <h2 class="reserva__titulo" id="reserva-titulo">Reserva</h2>
+          <p class="reserva__valor" data-testid="reserva-valor"
+             :class="{ 'is-vazio': !reserva }"><span x-text="reservaPartes().inteiro"></span><small x-text="reservaPartes().centavos"></small></p>
           <p class="reserva__fora">Fora da carteira de aposentadoria</p>
           <template x-if="reserva">
             <p class="reserva__fonte" data-testid="reserva-fonte"
@@ -1348,8 +1287,8 @@
         <!-- 7a.DA — leitura incompleta da corretora: um aviso só, no mesmo estilo,
              antes das notas. O job decide quando ele existe. -->
         <template x-if="conferenciaIncompleta()">
-          <section class="conferencia" data-testid="conferencia-incompleta" aria-labelledby="conferencia-incompleta-titulo">
-            <p class="conferencia__titulo" id="conferencia-incompleta-titulo">Leitura da corretora incompleta</p>
+          <section class="conferencia bloco bloco--alerta" data-testid="conferencia-incompleta" aria-labelledby="conferencia-incompleta-titulo">
+            <h2 class="conferencia__titulo" id="conferencia-incompleta-titulo">Leitura da corretora incompleta</h2>
             <p class="conferencia__explica" x-text="conferenciaIncompletaTexto()"></p>
             <p class="conferencia__fonte" data-testid="conferencia-incompleta-fonte"
                :class="{ 'is-desatualizada': conferenciaDesatualizada() }"
@@ -1357,9 +1296,9 @@
           </section>
         </template>
         <template x-if="conferenciaVisivel()">
-          <section class="conferencia" data-testid="conferencia" aria-labelledby="conferencia-titulo">
+          <section class="conferencia bloco" data-testid="conferencia" aria-labelledby="conferencia-titulo">
             <div class="conferencia__linha">
-              <p class="conferencia__titulo" id="conferencia-titulo">Notas pendentes</p>
+              <h2 class="conferencia__titulo" id="conferencia-titulo">Notas pendentes</h2>
               <p class="conferencia__contagem" data-testid="conferencia-contagem">
                 <span aria-hidden="true" x-text="conferencia.itens.length"></span>
                 <span class="sr-only" x-text="conferenciaContagemTexto()"></span>

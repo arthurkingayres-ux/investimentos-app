@@ -37,7 +37,8 @@
 // v152 (7a.DA.1): aviso de leitura incompleta na tela Reserva (conferencia.js v2).
 // v155 (7a.DC.1): tokens novos, modo discreto, olho/tema/cadeado no topo e barra
 // flutuante (app.css, format.js, app.js, transitions.js).
-const CACHE_VERSION = "v155";
+// v156 (7a.DC.2): Hoje e Reserva na linguagem nova (app.css, app.js, reserva.js).
+const CACHE_VERSION = "v156";
 const CACHE_SHELL = `carteira-shell-${CACHE_VERSION}`;
 const CACHE_DADOS = `carteira-dados-${CACHE_VERSION}`;
 

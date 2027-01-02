@@ -38,7 +38,7 @@ test.describe("Raio-X enxuto (apenas hero + último aporte)", () => {
     await autenticar(page);
     const aporte = page.locator(".aporte-bloco");
     await expect(aporte).toBeVisible();
-    await expect(aporte.locator(".aporte-label")).toBeVisible();
+    await expect(aporte.getByRole("heading", { name: "Último aporte" })).toBeVisible();
   });
 
   test("sparkline removido", async ({ page }) => {

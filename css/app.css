@@ -102,7 +102,7 @@
      o contrato de navegação (transitions.js 220/280/700ms) segue intacto;
      estes governam o motion NOVO de S.2–S.12. */
   --ease:        cubic-bezier(.16,1,.3,1);     /* base (= literal já usado inline) */
-  --ease-spring: cubic-bezier(.34,1.28,.44,1); /* overshoot: PIN dots, indicator, facet-dots */
+  --ease-spring: cubic-bezier(.34,1.28,.44,1); /* overshoot: PIN dots, indicator */
   --d1: .14s;
   --d2: .3s;
   --d3: .55s;
@@ -471,258 +471,58 @@ h1 {
   .cadeado path { transition: opacity var(--d1) var(--ease); }
 }
 
-/* 7a.S.5: o hero deixou de ser <a class="hero-link"> (link único pro chart)
-   e virou um card de facetas — <div role="button"> que cicla 4 fatos
-   read-only no tap/Enter/Space. O :active/:focus-visible que antes viviam em
-   `.hero-link` migram pra `.hero` (é ela agora a superfície interativa). O
-   histórico completo (#/raiox/chart) se alcança pela faixa do Raio-X (7a.CE). */
-.hero {
-  background: var(--g-900);
-  border-radius: 18px;
-  padding: 1.25rem 1.125rem 1.5rem;
-  color: #fff;
-  box-shadow: var(--card-shadow);
-  position: relative;
-  cursor: pointer;
-  overflow: hidden;
+/* 7a.DC.2 — componentes da linguagem nova, para toda tela (spec 7a.DC §4.1). */
+.sec { margin: 2.25rem 0 0.75rem; font-size: var(--t-20); line-height: 1.25; font-weight: 650; letter-spacing: -0.015em; color: var(--tinta); }
+.frase { margin: 0 0 0.75rem; font-size: var(--t-16); line-height: 1.5; color: var(--tinta); font-variant-numeric: tabular-nums; text-wrap: pretty; }
+/* nowrap: "− R$ 1.000" nunca se parte entre o sinal e o valor. */
+.forte { font-weight: 700; white-space: nowrap; }
+.bloco {
+  display: block; margin: 0 0 10px; padding: 14px 16px; border-radius: 20px;
+  background: var(--papel-2); color: var(--tinta); text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* Radial glow via --hero-glow (S.1): transparente no light (inerte), acende
-   no dark (S.12). É o mesmo token reservado desde a fundação, só agora
-   consumido — não um gradiente decorativo novo. */
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(90% 70% at 78% 4%, var(--hero-glow), transparent 62%);
-  pointer-events: none;
-}
+.bloco--alerta, .pede-atencao__linha--vigilia { background: var(--ambar-f); color: var(--ambar); }
+.seta { flex: 0 0 auto; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pais { font-size: var(--t-12); font-weight: 400; color: var(--suave); }
+a.bloco:focus-visible, .estratos:focus-visible, .hoje-desde:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  .hero { transition: transform var(--d1) var(--ease), box-shadow var(--d2) ease; }
-}
-.hero:active {
-  transform: scale(.985);
-  box-shadow: var(--shadow-pressed);
-}
-.hero:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 18px;
+  a.bloco, .estratos { transition: transform var(--d1) var(--ease); }
+  a.bloco:active, .estratos:active { transform: scale(.985); }
 }
 
-.hero-label {
-  font-size: var(--t-12);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.78);
-  margin: 0 0 0.25rem;
+/* Hoje: o patrimônio direto no papel, sem cartão. */
+.hero-rotulo, .hoje-nota { margin: 0; font-size: var(--t-14); line-height: 1.45; color: var(--suave); font-variant-numeric: tabular-nums; }
+/* O número principal encolhe com a tela: sete dígitos e centavos a 320 px cabem
+   numa linha; dinheiro não quebra nem trunca. */
+.hero-valor, .reserva__valor {
+  margin: 6px 0 10px; font-size: min(var(--d-numero), 13.4vw); line-height: 1; font-weight: 650;
+  letter-spacing: -0.03em; white-space: nowrap; color: var(--tinta); font-variant-numeric: tabular-nums lining-nums;
 }
-/* 7a.S.5: troca de faceta — o eyebrow (#hero-eyebrow) esmaece 150ms antes de
-   trocar o texto (JS via _renderHeroFace), depois volta a opacity 1. */
-@media (prefers-reduced-motion: no-preference) {
-  .hero-label { transition: opacity var(--d2) ease; }
-}
-.hero-label.swap { opacity: 0; }
-
-.hero-updated {
-  font-size: 0.75rem;
-  opacity: 0.6;
-  margin: 0 0 1rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-valor {
-  font-size: var(--num-poster);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-  font-variant-numeric: tabular-nums;
-  margin: 0;
-  margin-top: 0.25rem;
-}
-
+.hero-valor small, .reserva__valor small { font-size: .46em; font-weight: 500; letter-spacing: 0; color: var(--suave); }
 .hero-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  display: inline-flex; gap: 0.35rem; margin: 0; padding: 4px 12px; border-radius: 999px;
+  font-size: var(--t-14); font-weight: 650; font-variant-numeric: tabular-nums;
+  background: var(--papel-2); color: var(--tinta);
 }
-
-.hero-delta.is-positive {
-  background: rgba(255, 255, 255, 0.16);
+.hero-delta.is-positive { background: var(--sobe-f); color: var(--sobe); }
+.hero-delta.is-negative { background: var(--desce-f); color: var(--desce); }
+.hoje-curva { margin: 18px calc(-1 * var(--margem)) 0; }
+.hoje-curva svg { display: block; width: 100%; height: 76px; }
+.hoje-curva__area { fill: var(--papel-2); }
+.hoje-curva__linha { fill: none; stroke: var(--tinta); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hoje-curva__eixo { display: flex; justify-content: space-between; margin: 0; padding: 2px var(--margem) 4px; background: var(--papel-2); font-size: var(--t-12); color: var(--suave); }
+.hoje-desde {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; margin: 14px 0 0; color: var(--tinta); text-decoration: none;
+  font-size: var(--t-16); line-height: 1.4; font-variant-numeric: tabular-nums;
 }
-
-.hero-delta.is-negative {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.hero-delta .seta {
-  font-size: var(--t-12);
-  line-height: 1;
-}
-
-.hero-delta .texto {
-  opacity: 0.85;
-  font-weight: 500;
-}
-
-/* 7a.S.5 — corpo de facetas: #hero-body é gerido via JS (_renderHeroFace),
-   que cria/remove `.hero-face` (duas camadas: a que sai / a que entra) —
-   min-height evita salto de layout entre facetas de altura distinta. */
-.hero-body {
-  position: relative;
-  z-index: 1;
-  min-height: 5.5rem;
-}
-.hero-face {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-face {
-    transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
-  }
-}
-.hero-face.on { opacity: 1; transform: translateY(0); }
-.hero-face.out { opacity: 0; transform: translateY(-10px); }
-
-.hero-sub {
-  margin-top: 0.75rem;
-  font-size: 0.8125rem;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-/* Faceta "Divisão Brasil · EUA" — split-bar proporcional às cores de país
-   (--cat-acoes-br teal / --cat-eua azul), mesmos tokens do dot de categoria. */
-/* 7a.BL.2: tamanho e gap saem da MEDIÇÃO com 7 dígitos nas duas colunas
-   (R$ 1.234.567,89, mono): a 375 px o split tem 291 px e o texto a --num-md
-   mede 136 px, que só cabe em coluna de 137,5 px com gap 1rem; --num-lg (170 px)
-   não cabe. A 320 px (split 236 px) só --num-xs (110 px) cabe, com gap 0,75rem.
-   nowrap: dinheiro não quebra, trunca nem reticencia — valor cortado mente. */
-.hero-split {
-  display: flex;
-  gap: 1rem;
-  margin-top: 0.125rem;
-}
-/* min-width: max-content — a coluna nunca fica menor que o número (nowrap):
-   numa mono ~0,60 em (DejaVu no CI, SF Mono no iPhone) o texto passa da
-   coluna igual por 1–2 px, e a folga entre os dois seguiria só o gap.
-   Limite: com 8 dígitos (R$ 10 mi) a 320 px as duas colunas passam do hero;
-   o patrimônio de hoje tem 6, e o e2e trava 7 (hero-split-320.spec.ts). */
-.hero-split .col { flex: 1; min-width: max-content; }
-.hero-split .cap {
-  font-size: var(--t-12);
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.72);
-  margin-bottom: 0.25rem;
-}
-.hero-split .num {
-  font-family: var(--mono);
-  font-size: var(--num-md);
-  white-space: nowrap;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-}
-@media (max-width: 360px) {
-  .hero-split { gap: 0.75rem; }
-  .hero-split .num { font-size: var(--num-xs); }
-}
-.hero-split .pct {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.62);
-  margin-top: 0.125rem;
-  font-variant-numeric: tabular-nums;
-}
-.hero-splitbar {
-  display: flex;
-  height: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 1rem;
-  background: rgba(255, 255, 255, 0.14);
-}
-.hero-splitbar i { display: block; height: 100%; }
-/* 7a.BG.1 — rodapé de reconciliação da cripto sob a split-bar. Mesma voz do
-   .pct (branco 62%, secundária no hero escuro): fecha a conta Brasil + EUA +
-   cripto = número do topo sem competir com os dois valores da divisão. */
-/* Com o rodapé, a barra sobe 6px e o rodapé cola nela (6px): a faceta cabe
-   no mesmo .hero-body das outras (min-height fixo, sem salto ao trocar de
-   faceta) e o rodapé não encosta nos facet-dots logo abaixo. */
-.hero-splitbar--com-rodape { margin-top: 0.625rem; }
-.hero-split-cripto {
-  margin: 0.375rem 0 0;
-  font-size: 0.75rem;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.62);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Facet-dots: indicador discreto de qual das 4 facetas está ativa. O botão
-   (.fd) tem hit-area ≥44px (touch target); o traço visível de 22×3px vem do
-   ::before, mantendo a estética minúscula do mockup sem violar a11y de toque. */
-.hero-facets {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
-}
-.fd {
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.fd::before {
-  content: "";
-  display: block;
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.24);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fd::before { transition: background var(--d2) ease, transform var(--d2) var(--ease); }
-}
-.fd.on::before { background: #fff; transform: scaleX(1.35); }
-
-/* Hint "☞ toque no número" — aparece 1×/sessão (heroFacetHintSeen), some
-   no 1º toque. prefers-reduced-motion: reduce → some sem transição. */
-.hero-hint {
-  position: relative;
-  z-index: 1;
-  margin-top: 0.6rem;
-  font-size: var(--t-12);
-  color: rgba(255, 255, 255, 0.6);
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  opacity: 0.85;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-hint { transition: opacity var(--d3) ease; }
-}
-.hero-hint.gone { opacity: 0; pointer-events: none; }
+.hoje-desde .seta { color: var(--suave); }
+.estratos { display: flex; height: 68px; margin: 14px 0 10px; border-radius: 20px; overflow: hidden; text-decoration: none; }
+/* flex-grow vem do peso; o mínimo só garante que o rótulo caiba num lado muito pequeno. */
+.fatia { flex: 0 1 0; min-width: 84px; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 12px; font-size: var(--t-14); line-height: 1.2; color: var(--sobre); }
+.fatia b { font-size: var(--t-16); font-variant-numeric: tabular-nums; }
+.fatia--br { background: var(--br); }
+.fatia--eua { background: var(--eua); }
 
 .card {
   background: var(--surface);
@@ -1012,95 +812,6 @@ h1 {
 .aloc-drift.is-pos::before { content: "▲ "; font-size: 0.85em; margin-right: 0.05em; }
 .aloc-drift.is-neg { color: var(--red); }
 .aloc-drift.is-neg::before { content: "▼ "; font-size: 0.85em; margin-right: 0.05em; }
-
-.aporte-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
-}
-
-.aporte-header-left {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.aporte-data {
-  font-size: var(--num-lg);
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.aporte-ha {
-  font-size: 0.8125rem;
-  color: var(--gray);
-  font-variant-numeric: tabular-nums;
-}
-
-.aporte-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--g-700);
-  color: #fff;
-  letter-spacing: -0.01em;
-  /* Sem linear-gradient nem box-shadow elevada: o app informa, não celebra. */
-}
-
-.aporte-item {
-  display: grid;
-  grid-template-columns: 1.3rem 1fr auto;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0;
-}
-
-.aporte-item + .aporte-item {
-  border-top: 1px solid var(--neutral-100);
-}
-
-.aporte-detalhes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.aporte-ticker {
-  font-size: var(--num-sm);
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.aporte-meta {
-  font-size: 0.75rem;
-  color: var(--gray);
-  font-variant-numeric: tabular-nums;
-}
-
-.aporte-valor {
-  font-size: var(--num-sm);
-  font-weight: 600;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.aporte-vazio {
-  font-size: 0.875rem;
-  color: var(--gray);
-  text-align: center;
-  padding: 1.25rem 0;
-  margin: 0;
-}
 
 .card.proventos {
   background: linear-gradient(135deg, #ecfdf5 0%, #fef3c7 100%);
@@ -2254,27 +1965,6 @@ h1 {
   font-weight: 400;
 }
 
-.aporte-item-link {
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .aporte-item-link { transition: transform var(--d1) var(--ease); }
-}
-
-.aporte-item-link:hover {
-  background: var(--neutral-50);
-  border-radius: 8px;
-}
-
-/* 7a.S.2: mapeia linha/row do mockup. */
-.aporte-item-link:active {
-  transform: scale(.99);
-}
-
 /* === 7a.BD.2: #rentabilidade como ponte ===================================
    Ordem da spec §2: escopo → janela → gráfico → número → ponte → quem pesou
    → em reais → detalhes. Só tokens (Modo Plantão troca tudo sozinho); cor
@@ -2847,8 +2537,6 @@ button.ponte-degrau { cursor: pointer; }
   border-radius: 6px;
   white-space: nowrap;
 }
-.r7d-lista .ticker { min-width: 0; overflow-wrap: anywhere; }
-
 /* 7a.CD.3 — nota da última prova de fogo, sob os KPIs de #proventos: uma linha
    quieta, sem cartão, na voz das notas de dado (`.chart-partial-note`). */
 .prov-prova {
@@ -3898,42 +3586,6 @@ button.ponte-degrau { cursor: pointer; }
   --mono: var(--sans); /* 7a.DC.1: uma voz só; o token sai na DC.7 */
 }
 
-.hero-valor {
-  font-family: var(--mono);
-  font-size: var(--num-poster);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-  margin-top: 0.5rem;
-}
-
-.hero-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 0.5rem;
-  /* 7a.AE.3: o slot da direita passou a carregar a data do FECHAMENTO
-     ("Fechamentos de 17/08-18/08") no lugar do carimbo de publicacao, e o texto
-     praticamente dobrou. Medido a 320px ANTES desta regra: label 99,9px + slot
-     136,1px = 236,0px, exatamente a largura do container — os dois encostavam
-     com folga ZERO, e dois textos distintos sem separacao leem como um so.
-     `gap` impede que se toquem por construcao; `wrap` faz o excedente descer
-     para a linha de baixo em vez de colidir. A 390px as duas sao inertes (o
-     space-between ja da 33px de folga), entao isto nao mexe no layout comum —
-     ele so muda onde ja estava quebrado. Vale tambem para o texto crescendo por
-     dynamic type, que e a mesma falha com outra causa. */
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-}
-
-.hero-meta .hero-label {
-  margin: 0;
-}
-
-.hero-meta .hero-updated {
-  margin: 0;
-}
-
 /* 7a.DC.1 — barra flutuante; o grupo ativo é a pílula de tinta cheia. */
 .tab-bar {
   position: fixed;
@@ -4072,297 +3724,33 @@ body:has(.tab-bar) main {
   padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px) + 1rem);
 }
 
-.aporte-bloco {
-  margin: 1rem 0 1.25rem;
-  padding: 0;
-  background: transparent;
-  border: 0;
-}
+/* 7a.DC.2 — Hoje: "Pede atenção", "Últimos 7 dias" e "Último aporte". */
+.aporte-bloco { margin: 0 0 1.25rem; }
+.aporte-item, .pede-atencao__linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; touch-action: manipulation; }
+.aporte-item__texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.aporte-ticker { font-weight: 650; }
+.aporte-meta { font-size: var(--t-14); color: var(--suave); font-variant-numeric: tabular-nums; }
+.r7d-vazio { margin: 1.5rem 0 0; }
 
-.aporte-bloco .aporte-label {
-  margin: 0 0 0.5rem;
-  font-size: var(--t-12);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--gray);
-  font-weight: 600;
-}
-
-.aporte-bloco .aporte-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding-bottom: 0.625rem;
-  border-bottom: 1px solid var(--neutral-200);
-}
-
-.aporte-bloco .aporte-item {
-  border-bottom: 1px solid var(--neutral-200);
-}
-
-.aporte-bloco .aporte-item:last-child {
-  border-bottom: 0;
-}
-
-/* 7a.S.5 Task 2: voz humana no lugar do silêncio quando `ultimos_7d` existe
-   (schema v2.13+) mas não há dado suficiente ainda (DB recém-bootstrapped).
-   Espelha `.aporte-vazio` (mesmo tratamento tipográfico de "nada aqui"). */
-.r7d-vazio {
-  font-size: 0.875rem;
-  color: var(--gray);
-  text-align: center;
-  padding: 1.25rem 0;
-  margin: 1rem 0 1.25rem;
-}
-
-/* ── Últimos 7 dias (Fase 7a.J.1) — Monument text-only ────────────────── */
-.raiox-7d {
-  margin: 1rem 0 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-/* 7a.CC.2 — "Pede atenção" no Hoje (spec 7a.CC §5.6): lista de bordas finas,
-   família das linhas do índice do Diagnóstico (.diag-indice__linha), sem card.
-   Eyebrow na voz dos rótulos vizinhos ("Últimos 7 dias", "Último aporte").
-   A linha da Vigília mantém o --amber-700 da ameaça não examinada (o mesmo
-   da antiga linha do Olho); as outras ficam em --ink. Zero token novo. */
-.pede-atencao { margin: 0.75rem 0 0; }
-.pede-atencao__titulo {
-  margin: 0 0 0.25rem;
-  font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--gray);
-}
-.pede-atencao__lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--neutral-200); }
-.pede-atencao__linha {
-  display: grid; grid-template-columns: minmax(0, 1fr) 1rem; column-gap: 10px; align-items: center;
-  min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--neutral-200);
-  font-size: 0.9375rem; line-height: 1.35; font-weight: 600; color: var(--ink);
-  text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-}
-.pede-atencao__linha--vigilia { color: var(--amber-700); }
-.pede-atencao__linha--sem-link { margin: 0; grid-template-columns: minmax(0, 1fr); }
+.pede-atencao__lista, .r7d-movers ul, .r7d-lista ul { list-style: none; margin: 0; padding: 0; }
+.pede-atencao__linha { margin: 0 0 10px; font-size: var(--t-16); line-height: 1.35; font-weight: 650; }
 .pede-atencao__texto { display: inline-flex; align-items: baseline; gap: 0.35rem; min-width: 0; font-variant-numeric: tabular-nums; }
-.pede-atencao__chevron { font-size: 1.125rem; line-height: 1; color: var(--gray); justify-self: end; }
-.pede-atencao__linha:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.r7d-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding-bottom: 0.625rem;
-  border-bottom: 1px solid var(--neutral-200);
-  gap: 0.75rem;
+.r7d-movers h3, .r7d-lista h3 { margin: 0 0 6px; font-size: var(--t-14); font-weight: 650; color: var(--tinta); }
+.r7d-movers h3 small { font-size: var(--t-12); font-weight: 400; color: var(--suave); }
+.r7d-movers li, .r7d-lista li {
+  display: grid; align-items: baseline; gap: 0.5rem; padding: 5px 0;
+  font-size: var(--t-14); font-variant-numeric: tabular-nums;
 }
-
-.r7d-label {
-  font-size: var(--t-12);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--gray);
-}
-
-.r7d-delta {
-  font-family: var(--mono);
-  font-size: var(--num-lg);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.r7d-delta.is-positive { color: var(--g-700); }
-.r7d-delta.is-negative { color: var(--red); }
-
-.r7d-decomp {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.r7d-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-family: var(--mono);
-  font-size: var(--num-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.r7d-row > span:first-child {
-  color: var(--gray);
-  font-family: var(--sans);
-  font-size: 0.875rem;
-}
-
-.r7d-row > span:last-child { color: var(--ink); }
-.r7d-row > span:last-child.is-positive { color: var(--g-700); }
-.r7d-row > span:last-child.is-negative { color: var(--red); }
-
-.r7d-listas {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  margin-top: 0.3rem;
-}
-
-.r7d-lista h3 {
-  margin: 0 0 0.4rem;
-  font-size: var(--t-12);  /* fora-da-escala: rótulo uppercase */
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--gray);
-}
-
-.r7d-lista ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.r7d-lista li {
-  display: grid;
-  grid-template-columns: 1fr auto auto auto;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.3rem 0;
-  font-family: var(--mono);
-  font-size: var(--num-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.r7d-lista li + li {
-  border-top: 1px solid var(--neutral-100);
-}
-
-.r7d-lista li .ticker {
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.r7d-lista li .qty { color: var(--gray); }
-
-.r7d-lista li .valor {
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-/* 7a.S.5 Task 2: voz humana quando a semana está ativa (headline + decomp
-   visíveis) mas não há cotação-base pra rankear movers — distinto do
-   silêncio da semana calma (aí TUDO fica vazio, de propósito). */
-.r7d-movers-vazio {
-  margin-top: 0.2rem;
-  font-size: 0.8125rem;
-  color: var(--gray);
-  text-align: center;
-  padding: 0.6rem 0;
-}
-
-/* Movers de mercado (7a.J.2.b) — cartão sutil que "abre" a linha Mercado:
-   top altas (▲ verde) + baixas (▼ vermelho) por impacto em R$. Reusa a
-   linguagem Monument (--mono, tabular-nums, pares semânticos --g-700/--red,
-   .flag global). Setas decorativas (aria-hidden); o sinal de formatBrlSigned
-   carrega a direção para leitores de tela.
-   7a.S.5 Task 3: consagra o `.grifo` (S.1) aqui — .r7d-movers é o cartão de
-   maior tensão informativa do Raio-X (Apêndice B da spec: "Raio-X = card
-   Movers"). Antes `border-left 3px --ink` + `--neutral-50`; agora `border-left 3px
-   var(--accent)` + radius assimétrico `0 14px 14px 0` + `--surface-2`. */
-.r7d-movers {
-  margin-top: 0.2rem;
-  padding: 0.55rem 0.7rem;
-  background: var(--surface-2);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 14px 14px 0;
-}
-
-.r7d-movers-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
-}
-
-.r7d-movers-title {
-  font-size: var(--t-12);  /* fora-da-escala: rótulo uppercase */
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ink);
-}
-
-.r7d-movers-star { color: var(--gray); }
-
-.r7d-movers-cap {
-  font-size: var(--t-12);  /* fora-da-escala: legenda de prosa, sem número */
-  color: var(--gray);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.r7d-movers ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.r7d-movers li {
-  display: grid;
-  grid-template-columns: 0.9rem 1fr auto auto auto;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.25rem 0;
-  font-family: var(--mono);
-  font-size: var(--num-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.r7d-movers li + li {
-  border-top: 1px solid var(--neutral-100);
-}
-
-.r7d-movers .arr {
-  font-size: var(--t-12);
-  line-height: 1;
-  color: var(--gray);
-}
-
-.r7d-movers .tk {
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-  min-width: 0;
-}
-
-.r7d-movers .rs {
-  font-weight: 600;
-  text-align: right;
-  white-space: nowrap;
-  color: var(--ink);
-}
-
-.r7d-movers .pc {
-  text-align: right;
-  color: var(--gray);
-  white-space: nowrap;
-  min-width: 3.4em;
-}
-
-.r7d-movers .is-positive { color: var(--g-700); }
-.r7d-movers .is-negative { color: var(--red); }
-
+.r7d-movers li { grid-template-columns: 0.9rem minmax(0, 1fr) auto 3.6em; }
+.r7d-lista li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.r7d-movers .arr { font-size: var(--t-12); line-height: 1; }
+.r7d-movers .tk, .r7d-lista .ticker { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.r7d-movers .rs, .r7d-lista .valor { font-weight: 650; text-align: right; white-space: nowrap; }
+.r7d-movers .pc, .r7d-lista .qty { color: var(--suave); text-align: right; white-space: nowrap; }
+.r7d-movers .is-positive { color: var(--sobe); }
+.r7d-movers .is-negative { color: var(--desce); }
+.r7d-movers-vazio { margin: 0 0 10px; }
 
 /* 7a.AV.2 — Tela #/raiox/projecao. Ousadia num lugar só: os dois números da
    faixa (p10/p90 aos 65) são os maiores da tela, em mono. O resto é quieto:
@@ -4916,22 +4304,12 @@ body:has(.tab-bar) main {
   --red-800: var(--desce);
 }
 
-/* ── Hero: sempre um card "monumento" escuro nos DOIS temas — não decorre
-   do flip de --g-900 acima (evita virar um card teal-claro). ─────────────── */
-[data-theme="dark"] .hero {
-  background: #03110a;
-}
-[data-theme="dark"] .hero::before {
-  background: radial-gradient(90% 70% at 78% 4%, var(--hero-glow), transparent 62%);
-}
-
 /* ── "seg.on dark ink" — texto escuro sobre superfície teal-clara (contraste),
    mesmo tratamento em todo botão/pill cujo fundo deriva de --g-700/--g-900/
    --red agora "claros" no dark. Um único valor de tinta (#04130c), igual ao
    mockup (.seg.on). ──────────────────────────────────────────────────────── */
 [data-theme="dark"] .pin-submit,
 [data-theme="dark"] .frase-submit,
-[data-theme="dark"] .aporte-pill,
 [data-theme="dark"] .toast,
 [data-theme="dark"] .lado-B,
 [data-theme="dark"] .lado-S,
@@ -5639,78 +5017,21 @@ body:has(.tab-bar) main {
 .comite-placar--regua { font-weight: 400; }
 .ret-inteiro { white-space: nowrap; }
 
-/* 7a.BZ.2 — a reserva no Raio-X (spec 7a.BZ §4.4). Fora do hero, sem card nem
-   grifo (o grifo da tela é o dos movers): duas hairlines a separam como linha de
-   razão. O valor fica em --ink, não no teal do patrimônio: não é carteira.
-   Desatualizada é forma + texto + cor: a palavra vem escrita, em --amber-700. */
-.reserva {
-  margin: 0.5rem 0 0;
-  padding: 0.75rem 0 0.8rem;
-  border-top: 1px solid var(--neutral-200);
-  border-bottom: 1px solid var(--neutral-200);
-}
-.reserva__linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-}
-.reserva__titulo { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
-.reserva__valor {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: var(--num-md);
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.reserva__valor.is-vazio { font-family: inherit; font-size: 0.875rem; font-weight: 500; color: var(--gray); }
-.reserva__fora,
-.reserva__fonte,
-.reserva__aviso { margin: 0.2rem 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--gray); }
-.reserva__fonte.is-desatualizada,
-.reserva__aviso { color: var(--amber-700); font-weight: 600; }
-
-/* 7a.BZ.3 — as notas pendentes, logo abaixo da reserva e na mesma linguagem:
-   linha de razão (só a hairline de baixo; a de cima é a da reserva), sem card,
-   sem grifo, sem link. Título e contagem em --ink; ticker e data em --mono.
-   Desatualizada é forma + texto + cor, como na reserva. Zero token novo. */
-.conferencia {
-  margin: 0;
-  padding: 0.75rem 0 0.8rem;
-  border-bottom: 1px solid var(--neutral-200);
-}
-.conferencia__linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-}
-.conferencia__titulo { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--ink); }
-.conferencia__contagem {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: var(--num-md);
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.conferencia__explica,
-.conferencia__fonte { margin: 0.2rem 0 0; font-size: 0.75rem; line-height: 1.35; color: var(--gray); }
-.conferencia__lista { list-style: none; margin: 0.45rem 0 0; padding: 0; }
-.conferencia__item {
-  margin: 0;
-  padding: 0.15rem 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.conferencia__mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.conferencia__fonte { margin-top: 0.4rem; }
-.conferencia__fonte.is-desatualizada { color: var(--amber-700); font-weight: 600; }
+/* 7a.DC.2 — Raio-X › Reserva: o saldo direto no papel (não é carteira, e diz
+   isso), as fontes em frase, os avisos em bloco. Desatualizada é palavra + cor. */
+.reserva { margin: 0.75rem 0 1.5rem; }
+.reserva__titulo { margin: 0; font-size: var(--t-14); font-weight: 400; color: var(--suave); }
+.reserva__valor.is-vazio { font-size: var(--t-26); color: var(--suave); }
+.reserva__fora { margin: 0; font-size: var(--t-16); font-weight: 650; color: var(--tinta); }
+.reserva__fonte, .conferencia__fonte { margin: 4px 0 0; font-size: var(--t-14); line-height: 1.45; color: var(--suave); }
+.reserva__aviso { margin: 12px 0 0; padding: 12px 16px; border-radius: 20px; font-size: var(--t-16); line-height: 1.4; background: var(--ambar-f); color: var(--ambar); }
+.reserva__fonte.is-desatualizada, .conferencia__fonte.is-desatualizada { color: var(--ambar); font-weight: 650; }
+.conferencia__linha { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.conferencia__titulo, .conferencia__contagem { margin: 0; font-size: var(--t-20); font-weight: 650; letter-spacing: -0.015em; }
+.conferencia__explica { margin: 4px 0 0; font-size: var(--t-16); line-height: 1.45; }
+.conferencia__lista { list-style: none; margin: 10px 0; padding: 0; }
+.conferencia__item { padding: 4px 0; font-size: var(--t-16); line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bloco--alerta .conferencia__fonte { color: inherit; }
 
 /* 7a.DC.1 — modo discreto: o que ele digita vira ponto, como numa senha. */
 .aporte-input.is-discreto, #comite-remetido.is-discreto { -webkit-text-security: disc; }

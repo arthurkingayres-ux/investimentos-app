@@ -49,13 +49,8 @@ export const TELAS: Tela[] = [
 ];
 
 // Telas de apoio só da paridade: variações que a lista principal não abre.
-const faceta = (n: number) => async (page: Page) => {
-  for (let i = 0; i < n; i++) { await page.locator("#hero").click(); await page.waitForTimeout(500); }
-};
 export const VARIACOES: Tela[] = [
-  { nome: "hoje-divisao", hash: "#", tela: ".raiox", antes: faceta(1) },
-  { nome: "hoje-7-dias", hash: "#", tela: ".raiox", antes: faceta(2) },
-  { nome: "hoje-origem", hash: "#", tela: ".raiox", antes: faceta(3) },
+  { nome: "hoje-completo", hash: "#", tela: ".raiox", portfolio: "portfolio_selecao_aportes" },
   {
     nome: "rentabilidade-eua-usd", hash: "#rentabilidade", tela: ".tela-rentabilidade", pronto: '[data-testid="ponte"]',
     antes: async (page) => {
@@ -116,7 +111,7 @@ export async function abrirTela(page: Page, t: Tela) {
 const RE = /(?:[+\-−]\s?)?(?:US\$|R\$|\$)\s?[+\-−]?\d[\d.,]*(?:\s(?:mil|mi)\b|[kM]\b)?|[+\-−±]?\d[\d.,]*\s?(?:%|pp\b|pontos?\b|cotas?\b)/g;
 export function numeros(texto: string): string[] {
   const achados = (texto.replace(/[\u00a0\u202f]/g, " ").match(RE) || [])
-    .map((s) => s.replace(/^-|(?<=\$\s?)-/g, "−").replace(/\s+/g, " ").trim());
+    .map((s) => s.replace(/^-|(?<=\$\s?)-/g, "−").replace(/\s+/g, " ").trim().replace(/[.,]+$/, "")); // ponto final da frase não é do número
   return [...new Set(achados)].sort();
 }
 

@@ -90,7 +90,7 @@ test.describe("Tab bar persiste em push #ativo/:ticker (7a.I.7)", () => {
   test("breadcrumb back de #ativo (aberto em Raio-X) volta para Raio-X", async ({ page }) => {
     // Quando a seção de origem É a Raio-X (ex.: último aporte), back retorna lá.
     await autenticar(page);
-    await page.locator(".aporte-item-link").first().click();
+    await page.locator("a.aporte-item").first().click();
     await expect(page).toHaveURL(/#ativo\//);
     await expect(page.locator(".tela-ativo")).toBeVisible({ timeout: 5_000 });
     await page.locator(".tela-ativo .breadcrumb button").click();

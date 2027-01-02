@@ -119,6 +119,11 @@
         return this.reservaEstado === "indisponivel" ? "indisponível" : "…";
       },
 
+      // O valor com os centavos à parte (js/app.js), como no patrimônio.
+      reservaPartes() {
+        return partesDoValor(this.reservaValorTexto());
+      },
+
       reservaFonteTexto() {
         if (!this.reserva) return "";
         const data = ddmm(this.reserva.lido_em);

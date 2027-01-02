@@ -158,7 +158,7 @@ for (const tema of [null, "dark"] as const) {
       return {
         item: cor(".conferencia__item"), explica: cor(".conferencia__explica"),
         fonte: cor(".conferencia__fonte"), contagem: cor(".conferencia__contagem"),
-        fundo: getComputedStyle(document.body).backgroundColor,
+        fundo: getComputedStyle(el).backgroundColor,
       };
     });
     for (const k of ["item", "explica", "fonte", "contagem"] as const) {
@@ -177,9 +177,9 @@ for (const tema of [null, "dark"] as const) {
     await expect(fonte).toHaveClass(/is-desatualizada/);
     const cores = await fonte.evaluate((el) => ({
       txt: getComputedStyle(el).color, peso: getComputedStyle(el).fontWeight,
-      fundo: getComputedStyle(document.body).backgroundColor,
+      fundo: getComputedStyle(el.closest(".bloco")!).backgroundColor,
     }));
-    expect(cores.peso).toBe("600");
+    expect(cores.peso).toBe("650");
     expect(contraste(cores.txt, cores.fundo)).toBeGreaterThanOrEqual(4.5);
     await semTransbordo(page, '[data-testid="conferencia"]');
   });
@@ -273,13 +273,9 @@ test("nada é somado: o hero é idêntico com e sem conferência", async ({ page
   await expect(outra.getByTestId("conferencia")).toBeVisible({ timeout: 10_000 });
   await irAoHoje(page);
   await irAoHoje(outra);
-  for (let i = 0; i < 4; i++) {
-    await page.locator(".fd").nth(i).click();
-    await outra.locator(".fd").nth(i).click();
-    // Poll: a 1ª faceta pode ainda estar no count-up ao entrar no Hoje.
-    await expect.poll(async () => (await outra.locator("#hero-body .hero-face.on").innerText())
-      === (await page.locator("#hero-body .hero-face.on").innerText())).toBe(true);
-  }
+  const hero = await page.locator("#hero").innerText();
+  expect(hero).toMatch(/R\$\s[\d.]+,\d{2}/);
+  expect(await outra.locator("#hero").innerText()).toBe(hero);
   await ctx.close();
 });
 
@@ -369,8 +365,8 @@ for (const largura of [390, 375]) {
       await expect(aviso).toBeInViewport();
       await semTransbordo(page, '[data-testid="conferencia-incompleta"]');
       const cores = await aviso.evaluate((el) => ({
-        textos: [...el.querySelectorAll("p")].map((e) => getComputedStyle(e).color),
-        fundo: getComputedStyle(document.body).backgroundColor,
+        textos: [...el.querySelectorAll("h2, p")].map((e) => getComputedStyle(e).color),
+        fundo: getComputedStyle(el).backgroundColor,
       }));
       expect(cores.textos).toHaveLength(3);
       for (const c of cores.textos) expect(contraste(c, cores.fundo)).toBeGreaterThanOrEqual(4.5);

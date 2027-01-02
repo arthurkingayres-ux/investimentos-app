@@ -28,6 +28,13 @@ function blocoDepoisDos7d(secao) {
   return el || null;
 }
 
+// "R$ 1.234,56" em duas partes, para os centavos saírem menores. Sem vírgula
+// (modo discreto, "indisponível") tudo fica na primeira.
+function partesDoValor(texto) {
+  const i = texto.lastIndexOf(",");
+  return i < 0 ? { inteiro: texto, centavos: "" } : { inteiro: texto.slice(0, i), centavos: texto.slice(i) };
+}
+
 // 7a.G.2 Pass 1 (colorize): cores resolvidas a partir dos tokens CSS em :root.
 // Lê via getComputedStyle pra que o JS consuma a mesma source-of-truth do CSS.
 const css = (token, fallback = "") =>
@@ -2067,24 +2074,6 @@ document.addEventListener("alpine:init", () => {
     // scheme (só localStorage). Lido no boot (init()) e aplicado a
     // document.documentElement ANTES do 1º chart ser desenhado.
     tema: "light",
-    // 7a.S.5: hero de facetas — índice ativo (0..3) + labels estáticos (usados
-    // tanto pelo eyebrow quanto pelo aria-label dos facet-dots). heroFacetHintGone
-    // reflete sessionStorage.heroFacetHintSeen (1×/sessão).
-    heroFacetAtivo: 0,
-    heroFacetHintGone: false,
-    heroFacetLabels: [
-      "Patrimônio total",
-      "Divisão Brasil · EUA",
-      "Variação · 7 dias",
-      "Desde a origem",
-    ],
-    // CRB 7a.S.5 — re-entrância de _renderHeroFace: geração da troca +
-    // handles de timers/RAF em voo (ver comentários na própria função).
-    _heroFaceGen: 0,
-    _heroEyebrowSwapTimeout: null,
-    _heroFaceRafOuter: null,
-    _heroFaceRafInner: null,
-    _heroSettleTimeout: null,
     // 7a.Q.3 — Relatório Mensal (payloads cifrados separados do portfolio.json)
     relIndice: null,        // {schema, atualizado_em, meses:[…]} | null
     relMes: null,           // artefato relatorio_mensal_v1 do mês carregado | null
@@ -2240,7 +2229,7 @@ document.addEventListener("alpine:init", () => {
     // derivado do chart de rentabilidade, pré-declarados com `null` — um handle
     // vazio deve ter UMA representação (`null`), não duas (ausente antes do
     // 1º render, `null` depois do lock). Mesmo padrão de
-    // `_heroEyebrowSwapTimeout` acima; zero mudança de
+    // `_rent2SettleTimer` acima; zero mudança de
     // comportamento (todo consumidor usa checagem de truthy). Populados por
     // renderProventosGrafico/renderPatrimonioGrafico/hidratarRentabilidade,
     // zerados por _descartarProv/_descartarPatr/_descartarRent. Ver o
@@ -2396,7 +2385,6 @@ document.addEventListener("alpine:init", () => {
     get discretoLigado() { return window.discreto.ligado; },
     alternarDiscreto() {
       window.discreto.alternar();
-      if (this.json) this._renderHeroFace(this.heroFacetAtivo, { instant: true });
       this._redesenharGrafico();
       // As telas escondidas seguem no DOM: o gráfico delas sai (a tela o refaz
       // ao abrir) e o que foi escrito à mão é reescrito.
@@ -2673,237 +2661,129 @@ document.addEventListener("alpine:init", () => {
       this.tab = this.grupoDaRota(this.rota);
     },
 
-    // ── Hero de facetas (7a.S.5) ────────────────────────────────────────
-    // Conteúdo de #hero-body é gerido via DOM imperativo (mesmo racional de
-    // antes: a transição de duas camadas .hero-face.out/.on —
-    // com remoção atrasada 320ms — não mapeia bem pra x-show/x-if do Alpine
-    // sem arriscar nós duplicados/strict-mode). heroFacetAtivo (estado Alpine)
-    // permanece a single source pros facet-dots (x-for reativo).
+    // ── Hoje (7a.DC.2, spec 7a.DC §4.4) ─────────────────────────────────
+    // Tudo sai por x-text, lido do JSON a cada desenho: o olho e o payload
+    // novo redesenham sozinhos.
 
-    // Deriva os 4 fatos a partir de `this.json` — chamado a cada troca de
-    // faceta (barato: 4 objetos pequenos), nunca cacheado, pra sempre refletir
-    // o JSON corrente.
-    _heroFacetsData() {
-      const j = this.json || {};
-      const p = j.patrimonio || {};
-      const rentTotal = (j.rentabilidade && j.rentabilidade.Total) || {};
-      const origem = rentTotal.xirr_origem ?? rentTotal.twr_origem ?? null;
+    // "R$ 258.000" + ",00": os centavos vão menores. Mascarado, não há vírgula.
+    hojePatrimonio() {
+      return partesDoValor(window.formatBrl(this.json?.patrimonio?.total_brl));
+    },
+
+    // Selo de 7 dias; null sem base de comparação.
+    hojeDelta() {
+      const p = this.json?.patrimonio || {};
+      const d = p.variacao_semanal_brl;
+      if (d === null || d === undefined) return null;
+      const pct = p.variacao_semanal_pct;
+      return {
+        seta: d > 0 ? "▲" : d < 0 ? "▼" : "",
+        classe: this.sinalClasse(d),
+        texto: window.formatBrl(d) + " em 7 dias"
+          + (pct === null || pct === undefined ? "" : " · " + window.formatPct(pct)),
+      };
+    },
+
+    // Curva do patrimônio (`patrimonio.evolucao`), em caixa 100 × 100 esticada
+    // pelo CSS. O eixo vertical parte do zero, para a altura não exagerar a
+    // subida; o horizontal é o tempo, não a posição na lista.
+    hojeCurva() {
+      const ev = (this.json?.patrimonio?.evolucao || [])
+        .map((e) => ({ t: Date.parse(e.data), ym: String(e.data).slice(0, 7), v: e.total_brl }))
+        .filter((e) => Number.isFinite(e.t) && Number.isFinite(e.v));
+      if (ev.length < 2) return null;
+      const a = ev[0], z = ev[ev.length - 1];
+      const max = Math.max(...ev.map((e) => e.v));
+      if (!(max > 0) || !(z.t > a.t)) return null;
+      const linha = "M" + ev.map((e) =>
+        (((e.t - a.t) / (z.t - a.t)) * 100).toFixed(2) + " " + (100 - (Math.max(e.v, 0) / max) * 94).toFixed(2)).join("L");
+      const inicio = rent2MmmAa(a.ym), fim = rent2MmmAa(z.ym);
+      return {
+        linha, area: linha + "L100 100L0 100Z", inicio, fim,
+        descricao: `Curva do patrimônio: de ${window.formatBrl(a.v, 0)} em ${inicio} a ${window.formatBrl(z.v, 0)} em ${fim}.`,
+      };
+    },
+
+    // "Desde 2019, seu dinheiro rendeu X ao ano, até nov/26.": o XIRR da janela
+    // "Desde" da ponte, escopo Total, em reais. É o mesmo número dos Detalhes da
+    // Rentabilidade (rent2Vista), pela mesma função e com o mesmo arredondamento.
+    hojeDesde() {
+      const b = this.aporPonte, fx = this._aporFixas("Total", "BRL");
+      const w = fx && fx.desde;
+      if (!w || w.indisponivel !== null || w.xirr === null) {
+        const motivo = w && w.indisponivel !== null ? " " + rent2MotivoTexto(w.indisponivel) : "";
+        return [{ t: "Retorno desde o início indisponível hoje." + motivo }];
+      }
+      const m0 = Math.max(ponteInicioEscopo(b, "Total", "BRL"), 1);
       return [
-        {
-          tipo: "big",
-          eyebrow: this.heroFacetLabels[0],
-          valor: p.total_brl,
-          delta: p.variacao_semanal_brl,
-          deltaPct: p.variacao_semanal_pct,
-        },
-        {
-          // 7a.BG.1: a divisão vale sobre a CARTEIRA (patrimônio sem a cripto).
-          // `br_brl` segue com a cripto (não muda de sentido no payload); o
-          // R$ Brasil exibido é `carteira_br_brl`. Payload < 2.31 não tem os
-          // campos: cai no total/br de antes, sem rodapé.
-          tipo: "split",
-          eyebrow: this.heroFacetLabels[1],
-          totalBrl: p.carteira_brl ?? p.total_brl,
-          brBrl: p.carteira_br_brl ?? p.br_brl,
-          euaBrl: p.eua_brl,
-          criptoRodape: this.rodapeCriptoTexto(),
-        },
-        {
-          tipo: "variacao7d",
-          eyebrow: this.heroFacetLabels[2],
-          valor: p.variacao_semanal_brl,
-          pct: p.variacao_semanal_pct,
-        },
-        {
-          tipo: "origem",
-          eyebrow: this.heroFacetLabels[3],
-          valor: origem,
-        },
+        { t: rent2RotuloDesde(b, m0) + ", seu dinheiro rendeu " },
+        { t: rent2PctPts(w.xirr * 100), b: true },
+        { t: (w.anualizado ? " ao ano" : " no período") + ", até " + rent2MmmAa(b.meses[b.meses.length - 1]) + "." },
       ];
     },
-
-    // Monta o innerHTML de UMA faceta. Números são sempre computados (nunca
-    // texto vindo do usuário) — sem risco de XSS na concatenação.
-    _heroFaceHtml(f) {
-      if (f.tipo === "big") {
-        const temDelta = f.delta !== null && f.delta !== undefined;
-        const temPct = f.deltaPct !== null && f.deltaPct !== undefined;
-        const deltaHtml = temDelta
-          ? '<div class="hero-delta ' + (f.delta >= 0 ? "is-positive" : "is-negative") + '">' +
-            '<span class="seta" aria-hidden="true">' + (f.delta >= 0 ? "▲" : "▼") + "</span>" +
-            "<span>" + window.formatBrl(f.delta) + "</span>" +
-            (temPct ? "<span>(" + window.formatPct(f.deltaPct) + ")</span>" : "") +
-            '<span class="texto">· 7d</span></div>'
-          : "";
-        return '<p class="hero-valor" id="hero-patrimonio">' + window.formatBrl(f.valor) + "</p>" + deltaHtml;
-      }
-      if (f.tipo === "split") {
-        const total = f.totalBrl || 0;
-        const brPct = total > 0 ? (f.brBrl || 0) / total : 0;
-        const euaPct = total > 0 ? (f.euaBrl || 0) / total : 0;
-        return (
-          '<div class="hero-split">' +
-          '<div class="col"><div class="cap">🇧🇷 Brasil</div>' +
-          '<div class="num">' + window.formatBrl(f.brBrl) + "</div>" +
-          '<div class="pct">' + window.formatPctSemSinal(brPct, 1) + "</div></div>" +
-          '<div class="col"><div class="cap">🇺🇸 EUA</div>' +
-          '<div class="num">' + window.formatBrl(f.euaBrl) + "</div>" +
-          '<div class="pct">' + window.formatPctSemSinal(euaPct, 1) + "</div></div>" +
-          "</div>" +
-          '<div class="hero-splitbar' + (f.criptoRodape ? " hero-splitbar--com-rodape" : "") + '">' +
-          '<i style="width:' + (brPct * 100).toFixed(2) + '%;background:var(--cat-acoes-br)"></i>' +
-          '<i style="width:' + (euaPct * 100).toFixed(2) + '%;background:var(--cat-eua)"></i>' +
-          "</div>" +
-          (f.criptoRodape
-            ? '<p class="hero-split-cripto" data-testid="cripto-rodape">' + f.criptoRodape + "</p>"
-            : "")
-        );
-      }
-      if (f.tipo === "variacao7d") {
-        if (f.valor === null || f.valor === undefined) {
-          return (
-            '<p class="hero-valor">—</p>' +
-            '<p class="hero-sub">Sem histórico de 7 dias ainda — volte em breve.</p>'
-          );
-        }
-        const seta = f.valor >= 0 ? "▲" : "▼";
-        const temPct = f.pct !== null && f.pct !== undefined;
-        return (
-          '<p class="hero-valor"><span aria-hidden="true">' + seta + "</span> " +
-          window.formatBrlSigned(f.valor) + "</p>" +
-          '<p class="hero-sub">' +
-          (temPct ? window.formatPct(f.pct) + " " : "") +
-          "nesta semana · mercado + aportes + proventos</p>"
-        );
-      }
-      if (f.tipo === "origem") {
-        if (f.valor === null || f.valor === undefined) {
-          return (
-            '<p class="hero-valor">—</p>' +
-            '<p class="hero-sub">Ainda sem dado suficiente para calcular o retorno desde a origem.</p>'
-          );
-        }
-        return (
-          '<p class="hero-valor">' + window.formatPct(f.valor) + "</p>" +
-          '<p class="hero-sub">ao ano · retorno acumulado desde o início da carteira</p>'
-        );
-      }
-      return "";
+    abrirRentabilidadeDesde() {
+      this.escopoAtivo = "Total";
+      this.rent2.chave = "desde";
+      this.irParaTela("#rentabilidade");
     },
 
-    // Troca a faceta ativa. opts.instant pula a transição (mount inicial);
-    // caso contrário, respeita prefers-reduced-motion (drarthurNav.motion.reduced).
-    _renderHeroFace(idx, opts) {
-      opts = opts || {};
-      const dados = this._heroFacetsData();
-      const f = dados[idx];
-      if (!f) return;
-      this.heroFacetAtivo = idx;
-      const reduced = window.drarthurNav.motion.reduced;
-      const instant = !!(opts.instant || reduced);
-
-      // CRB 7a.S.5 (re-entrância): geração desta troca. Um settle assíncrono
-      // (RAF/timeout) de uma troca ANTERIOR ainda em voo confere este número
-      // antes de agir; se mudou, a troca foi superada e o settle é descartado
-      // — evita que um callback tardio limpe o aria-busy no meio de uma
-      // transição mais nova (ver marcarEntradaPronta abaixo).
-      this._heroFaceGen = (this._heroFaceGen || 0) + 1;
-      const gen = this._heroFaceGen;
-
-      // Cancela timers/RAFs pendentes de uma troca anterior. Sem isso, num
-      // ciclo rápido (auto-repeat de tecla segurando Enter/Space, ou toques/
-      // cliques em sequência nos dots) o double-RAF pendente da troca
-      // anterior ainda acrescentaria `.on` a um nó já retirado — a raiz do
-      // órfão que este fix elimina — e o setTimeout do eyebrow escreveria um
-      // label fora de ordem.
-      if (this._heroEyebrowSwapTimeout) {
-        clearTimeout(this._heroEyebrowSwapTimeout);
-        this._heroEyebrowSwapTimeout = null;
-      }
-      if (this._heroFaceRafOuter) {
-        cancelAnimationFrame(this._heroFaceRafOuter);
-        this._heroFaceRafOuter = null;
-      }
-      if (this._heroFaceRafInner) {
-        cancelAnimationFrame(this._heroFaceRafInner);
-        this._heroFaceRafInner = null;
-      }
-      if (this._heroSettleTimeout) {
-        clearTimeout(this._heroSettleTimeout);
-        this._heroSettleTimeout = null;
-      }
-
-      const bodyEl = document.getElementById("hero-body");
-      // CRB 7a.S.5 (a11y): #hero-body é aria-live="polite" e, durante a
-      // transição de saída de 320ms, duas `.hero-face` coexistem no DOM.
-      // `aria-busy="true"` faz assistive tech ignorar a churn até a entrada
-      // assentar.
-      if (bodyEl) bodyEl.setAttribute("aria-busy", "true");
-
-      const eyebrowEl = document.getElementById("hero-eyebrow");
-      if (eyebrowEl) {
-        if (instant) {
-          eyebrowEl.textContent = f.eyebrow;
-        } else {
-          eyebrowEl.classList.add("swap");
-          this._heroEyebrowSwapTimeout = setTimeout(() => {
-            eyebrowEl.textContent = f.eyebrow;
-            eyebrowEl.classList.remove("swap");
-            this._heroEyebrowSwapTimeout = null;
-          }, 150);
-        }
-      }
-      if (!bodyEl) return;
-
-      // Retira TODAS as faces pré-existentes — não só `.hero-face.on`. Numa
-      // troca rápida, a face recém-entrante ainda não ganhou `.on` (double-
-      // RAF pendente) quando a próxima troca chega; buscar só `.on` não a
-      // encontraria, e ela ficaria órfã em #hero-body, ganhando `.on` mais
-      // tarde e piscando um fato velho na tela.
-      bodyEl.querySelectorAll(".hero-face").forEach((node) => {
-        // Mesmo racional do fix original (7a.I.6/7a.S.5): nunca dois nós com
-        // #hero-patrimonio coexistindo — getElementById resolveria pro nó
-        // errado. Agora aplicado a QUALQUER face retirada, não só a `.on`.
-        const valorId = node.querySelector("#hero-patrimonio");
-        if (valorId) valorId.removeAttribute("id");
-        if (instant) {
-          node.remove();
-        } else {
-          node.classList.remove("on");
-          node.classList.add("out");
-          setTimeout(() => node.remove(), 320);
-        }
-      });
-
-      const el = document.createElement("div");
-      el.className = "hero-face";
-      el.innerHTML = this._heroFaceHtml(f);
-      bodyEl.appendChild(el);
-
-      // "Entrada pronta" = a face nova assentou visualmente (instantâneo, ou
-      // 320ms após o double-RAF — mesma folga usada pra remoção do nó de
-      // saída, cobre a transição --d2 de opacity/transform).
-      const marcarEntradaPronta = () => {
-        if (gen !== this._heroFaceGen) return; // troca superada — ignora
-        bodyEl.setAttribute("aria-busy", "false");
+    // 7a.BG.1: a divisão vale sobre a CARTEIRA (patrimônio sem a cripto).
+    // `br_brl` segue com a cripto no payload; o R$ Brasil exibido é
+    // `carteira_br_brl`. Payload < 2.31 não tem os campos: cai no total/br.
+    hojeDivisao() {
+      const p = this.json?.patrimonio || {};
+      const total = p.carteira_brl ?? p.total_brl;
+      if (!(total > 0)) return null;
+      const br = p.carteira_br_brl ?? p.br_brl ?? 0, eua = p.eua_brl ?? 0;
+      const brPct = window.formatPctSemSinal(br / total, 1), euaPct = window.formatPctSemSinal(eua / total, 1);
+      return {
+        brPeso: Math.max(br / total, 0), euaPeso: Math.max(eua / total, 0), brPct, euaPct,
+        valores: window.formatBrl(br) + " no Brasil · " + window.formatBrl(eua) + " nos EUA",
+        aria: `Divisão da carteira: Brasil ${brPct}, EUA ${euaPct}. Abrir a Carteira.`,
       };
+    },
 
-      if (instant) {
-        el.classList.add("on");
-        marcarEntradaPronta();
-      } else {
-        this._heroFaceRafOuter = requestAnimationFrame(() => {
-          this._heroFaceRafOuter = null;
-          this._heroFaceRafInner = requestAnimationFrame(() => {
-            this._heroFaceRafInner = null;
-            el.classList.add("on");
-            this._heroSettleTimeout = setTimeout(() => {
-              this._heroSettleTimeout = null;
-              marcarEntradaPronta();
-            }, 320);
-          });
-        });
+    // País do ativo por extenso curto, no lugar da bandeira.
+    paisDe(item) {
+      return item.moeda === "USD" || item.bandeira === "🇺🇸" ? "EUA" : "Brasil";
+    },
+
+    // "Subiu R$ X (+1,60%): R$ A de aportes líquidos, R$ P de proventos e R$ M de mercado."
+    r7dFrase() {
+      const u = this.json?.ultimos_7d;
+      if (!u) return [];
+      const d = u.delta_patrim_brl, segs = [];
+      if (d === null || d === undefined) segs.push({ t: "Sem a variação do patrimônio nesta semana: " });
+      else if (d === 0) segs.push({ t: "O patrimônio não mudou: " });
+      else {
+        segs.push({ t: d > 0 ? "▲ Subiu " : "▼ Caiu " }, { t: window.formatBrl(Math.abs(d)), b: true });
+        const pct = u.delta_patrim_pct;
+        segs.push({ t: (pct === null || pct === undefined ? "" : " (" + window.formatPct(pct) + ")") + ": " });
       }
+      const c = u.decomposicao || {};
+      return segs.concat(
+        { t: this.formatDecompR7d(c.aportes_liq_brl), b: true }, { t: " de aportes líquidos, " },
+        { t: this.formatDecompR7d(c.proventos_brl), b: true }, { t: " de proventos e " },
+        { t: this.formatDecompR7d(c.mercado_brl), b: true }, { t: " de mercado." },
+      );
+    },
+
+    // "Há 4 dias, em 20 de abril de 2026: R$ 5.000,00." A data sai por regex
+    // (formatDataExtenso): new Date("aaaa-mm-dd") voltava um dia no fuso daqui.
+    aporteFrase() {
+      const u = this.json?.ultimo_aporte;
+      if (!u) return [];
+      const n = u.dias_atras;
+      const quando = n === 0 ? "Hoje" : n === 1 ? "Há 1 dia" : `Há ${n} dias`;
+      return [
+        { t: `${quando}, em ${window.formatDataExtenso(u.data)} de ${String(u.data).slice(0, 4)}: ` },
+        { t: window.formatBrl(u.total_brl), b: true }, { t: "." },
+      ];
+    },
+    // O valor do item só quando são vários: com um só, é o total da frase.
+    aporteItemTexto(item) {
+      const q = this.formatQtyR7d(item.quantidade) + (item.quantidade === 1 ? " cota a " : " cotas a ") + window.formatBrl(item.preco_unitario);
+      return this.json.ultimo_aporte.itens.length > 1 ? q + " · " + window.formatBrl(item.valor_brl) : q;
     },
 
     // x-init da `.raiox` — dispara 1× por transição de fase pin→raiox
@@ -2911,7 +2791,7 @@ document.addEventListener("alpine:init", () => {
     // Abertura" (7a.S.11): reveal em stagger de 4 grupos (eyebrow/hero/7d/
     // 1º bloco depois dos 7 dias) + breathe do delta pill ao fim, tocada só na 1ª vez da sessão
     // (flag aberturaFeita em sessionStorage — mesmo padrão de
-    // heroFacetHintSeen). Reduced-motion ou sessão já servida
+    // relRead). Reduced-motion ou sessão já servida
     // = sem efeito nenhum (grupos renderizam normais, sem classe alguma —
     // nunca ficam presos invisíveis).
     iniciarAbertura() {
@@ -2963,37 +2843,6 @@ document.addEventListener("alpine:init", () => {
       }, ABERTURA_MOTION.breatheMs);
     },
 
-    // x-init do #hero — mount inicial (faceta 0, instantâneo) + hidrata o
-    // flag do hint a partir do sessionStorage.
-    montarHeroFacetas() {
-      try {
-        this.heroFacetHintGone = sessionStorage.getItem("heroFacetHintSeen") === "1";
-      } catch (_) {
-        this.heroFacetHintGone = false;
-      }
-      this._renderHeroFace(0, { instant: true });
-    },
-
-    _hintGoneHero() {
-      if (this.heroFacetHintGone) return;
-      this.heroFacetHintGone = true;
-      try { sessionStorage.setItem("heroFacetHintSeen", "1"); } catch (_) {}
-    },
-
-    // @click do card inteiro — cicla sequencialmente (wrap-around).
-    ciclarHeroFacet() {
-      this._hintGoneHero();
-      const proximo = (this.heroFacetAtivo + 1) % this.heroFacetLabels.length;
-      this._renderHeroFace(proximo, {});
-    },
-
-    // @click.stop de um facet-dot — pula direto pro índice tocado.
-    irParaFacetHero(idx) {
-      this._hintGoneHero();
-      if (idx === this.heroFacetAtivo) return;
-      this._renderHeroFace(idx, {});
-    },
-
     // 7a.E.31: alterna o card de uma categoria na vista #alocação unificada.
     // Não-persistente; map vazio = todas fechadas.
     toggleCategoria(nome) {
@@ -3006,19 +2855,18 @@ document.addEventListener("alpine:init", () => {
     // 7a.E.31: R$ de mercado da categoria / do ativo (schema v2.20).
     valorBrlCategoria(cat) { return (cat && cat.valor_brl) || 0; },
 
-    // 7a.BG.1 — rodapé de reconciliação. Toda divisão percentual (faceta
-    // split do hero, cartões da #alocacao) vale sobre a carteira, que exclui a
+    // 7a.BG.1 — rodapé de reconciliação. Toda divisão percentual (a
+    // do Hoje, cartões da #alocacao) vale sobre a carteira, que exclui a
     // cripto; esta linha devolve a cripto à vista para as partes fecharem com
     // o número do topo. Só existe com payload 2.31+ (`carteira_brl` presente:
     // num payload antigo a divisão ainda inclui a cripto, e o rodapé a
-    // contaria duas vezes) e com cripto > 0. Texto numérico computado, nunca
-    // vindo do usuário: seguro para o innerHTML do hero.
+    // contaria duas vezes) e com cripto > 0.
     rodapeCriptoTexto() {
       const p = (this.json && this.json.patrimonio) || {};
       const cripto = p.cripto_brl;
       if (typeof p.carteira_brl !== "number") return "";
       if (typeof cripto !== "number" || !(cripto > 0)) return "";
-      return "+ " + window.formatBrl(cripto) + " em cripto, fora da divisão";
+      return "+\u00a0" + window.formatBrl(cripto) + " em cripto, fora da divisão";
     },
 
     // 7a.E.32/7a.E.33: DY trailing-12m do ativo (schema v2.24). `por_ativo`
@@ -3090,14 +2938,6 @@ document.addEventListener("alpine:init", () => {
         (u.vendas || []).length > 0 ||
         (u.proventos || []).length > 0;
       return temDelta || temListas;
-    },
-
-    // Headline "+R$ 4.270  +1,6%" / "−R$ 1.200  −0,5%" / "—"
-    formatDeltaR7d(brl, pct) {
-      if (brl === null || brl === undefined) return "—";
-      const partes = [window.formatBrl(brl)];
-      if (pct !== null && pct !== undefined) partes.push(window.formatPct(pct));
-      return partes.join("  ");
     },
 
     // Linha de decomposicao: "+R$ 11.300" / "−R$ 7.530" / "R$ 0" / "—"

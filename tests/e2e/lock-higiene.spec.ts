@@ -306,8 +306,6 @@ const ALLOWLIST: Record<string, string> = {
   relRead: "meses lidos (localStorage): metadado de leitura, não payload — o dot de não-lido sobrevive ao lock por design (7a.S.9)",
   _escListenerProventos:
     "handle do keydown (Esc) registrado 1× por sessão em `document` (dentro de `hidratarProventos()`): guarda de IDEMPOTÊNCIA, não payload — o listener lê `rota`/`proventosMesSelecionado` no evento; anulá-lo sem removeEventListener duplicaria o listener no próximo #proventos",
-  _heroFaceGen:
-    "contador monotônico de geração da troca de faceta do hero (CRB 7a.S.5, incrementado em `_renderHeroFace()`): zerá-lo deixaria um RAF em voo passar a guarda `gen !== this._heroFaceGen`",
   // CRB final 7a.U Finding 1: o roteiro passou a visitar #ativo/<TICKER>
   // (rota `ativo` casada dentro de `atualizarRota()`), então este campo
   // agora diverge de verdade — a entrada deixa de ser morta.
@@ -1076,8 +1074,7 @@ test.describe("7a.U — higiene de sessão no lock", () => {
     await page.locator("button.pin-submit").click();
     await expect(page.locator(".raiox")).toBeVisible({ timeout: 10_000 });
 
-    // Roteiro: só o necessário para instanciar cada família. Nenhum ciclo de
-    // faceta do hero — inflaria a allowlist com ruído de UI (spec §5).
+    // Roteiro: só o necessário para instanciar cada família.
     //
     // CRB final 7a.U Finding 1: o roteiro original não visitava #ativo,
     // #/proventos/dy nem #alocacao, e 4 campos derivados do payload escapavam

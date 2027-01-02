@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { REFERENCIA } from "./numeros-referencia";
+import { esperadoDe } from "./paridade-comum";
 import { TELAS, VARIACOES, abrirSessao, abrirTela, numerosDaTela } from "./numeros-comum";
 
 // Fase 7a.DC.1, critério 3: com o olho fechado, nenhum valor em moeda e nenhuma
@@ -51,11 +51,11 @@ for (const t of [...TELAS, ...VARIACOES]) {
     expect(await vazamentos(page)).toEqual([]);
     // Percentual e ponto não mudam: são os mesmos da referência.
     const pct = (ns: string[]) => ns.filter((n) => /(?:%|pp|pontos?)$/.test(n));
-    expect(pct(await numerosDaTela(page, t))).toEqual(pct(REFERENCIA[t.nome]));
+    expect(pct(await numerosDaTela(page, t))).toEqual(pct(esperadoDe(t.nome)));
     // Aberta já com o modo ligado, ela tem de devolver tudo ao desligar: nenhum
     // texto guardado em cache ou estado pode ficar com a máscara dentro.
     await page.getByRole("button", { name: /^Modo discreto/ }).click();
-    await expect.poll(() => numerosDaTela(page, t)).toEqual(REFERENCIA[t.nome]);
+    await expect.poll(() => numerosDaTela(page, t)).toEqual(esperadoDe(t.nome));
   });
 }
 

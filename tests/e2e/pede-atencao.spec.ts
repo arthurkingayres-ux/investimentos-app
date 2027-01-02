@@ -102,9 +102,9 @@ const ID: Record<string, string> = { vigilia: "vigilia:EMPR3" };
 const linha = (page: Page, chave: string) => page.locator(".raiox").getByTestId("pede-atencao-" + (ID[chave] ?? chave));
 
 const ESPERADO: Record<keyof Condicoes, { texto: RegExp; href: string }> = {
-  vigilia: { texto: /^\s*▲\s*EMPR3: tese sob ameaça\s*›\s*$/, href: "#ativo/EMPR3" },
-  notas: { texto: /^\s*2 pendentes\s*›\s*$/, href: "#/raiox/reserva" },
-  relatorio: { texto: /^\s*Relatório de Maio 2026 saiu\s*›\s*$/, href: "#/raiox/relatorio" },
+  vigilia: { texto: /^\s*▲\s*EMPR3: tese sob ameaça\s*$/, href: "#ativo/EMPR3" },
+  notas: { texto: /^\s*2 pendentes\s*$/, href: "#/raiox/reserva" },
+  relatorio: { texto: /^\s*Relatório de Maio 2026 saiu\s*$/, href: "#/raiox/relatorio" },
 };
 
 test.describe("Pede atenção: cada item com a sua condição", () => {

@@ -123,7 +123,7 @@ test.describe("7a.CD.3: pedido do documento no 'Pede atenção'", () => {
 
   test("com texto no payload: o item aparece com ele e leva a #proventos", async ({ page }) => {
     await abrir(page, { pedir_documento: TEXTO_PEDIDO });
-    await expect(item(page)).toHaveText(new RegExp("^\\s*" + TEXTO_PEDIDO + "\\s*›\\s*$"));
+    await expect(item(page)).toHaveText(new RegExp("^\\s*" + TEXTO_PEDIDO + "\\s*$"));
     await expect(item(page)).toHaveAttribute("href", "#proventos");
     expect((await item(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await item(page).click();

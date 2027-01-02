@@ -156,24 +156,17 @@ test.describe("Toque — :active pressionado (7a.S.2 Task 2)", () => {
     expect(transform).not.toBe("none");
   });
 
-  test(".hero encolhe + ganha shadow-pressed ao ser pressionado (mouse down)", async ({
-    page,
-  }) => {
-    // 7a.S.5: o hero deixou de ser <a class="hero-link"> (virou facet-cycling
-    // <div role="button">) — o :active/shadow-pressed migrou pro seletor `.hero`.
+  // 7a.DC.2: o patrimônio deixou de ser alvo; quem responde ao toque no Hoje é o bloco.
+  test("bloco do Hoje encolhe ao ser pressionado; o patrimônio não é controle", async ({ page }) => {
     await autenticar(page);
-    const hero = page.locator(".hero");
-    await expect(hero).toBeVisible();
-    const box = await hero.boundingBox();
-    expect(box).not.toBeNull();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(page.locator("#hero")).not.toHaveAttribute("role", "button");
+    await expect(page.locator("#hero")).not.toHaveAttribute("tabindex", "0");
+    const bloco = page.locator(".estratos");
+    const box = (await bloco.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    const computed = await hero.evaluate((e) => {
-      const cs = getComputedStyle(e);
-      return { transform: cs.transform, boxShadow: cs.boxShadow };
-    });
+    await expect.poll(() => bloco.evaluate((e) => getComputedStyle(e).transform)).not.toBe("none");
+    await page.mouse.move(2, 2);
     await page.mouse.up();
-    expect(computed.transform).not.toBe("none");
-    expect(computed.boxShadow).not.toBe("none");
   });
 });

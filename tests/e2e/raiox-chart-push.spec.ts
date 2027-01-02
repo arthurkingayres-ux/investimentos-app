@@ -39,14 +39,14 @@ test.describe("Raio-X chart push (#/raiox/chart) — 7a.I.5", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  test("tap no hero NÃO navega (cicla faceta em vez de ir pro chart)", async ({ page }) => {
-    // 7a.S.5: regression guard — a mudança de comportamento é intencional.
+  test("toque no patrimônio não navega nem troca o que a tela mostra", async ({ page }) => {
     await autenticar(page);
     const hero = page.locator(".hero");
-    await hero.click();
+    const antes = await hero.innerText();
+    await page.locator("#hero-patrimonio").click();
     await expect(page).not.toHaveURL(/raiox\/chart/);
-    await expect(page.locator(".tela-patrimonio")).toBeHidden();
     await expect(page.locator(".raiox")).toBeVisible();
+    expect(await hero.innerText()).toBe(antes);
   });
 
   test("legacy #patrimonio redireciona para #/raiox/chart", async ({ page }) => {

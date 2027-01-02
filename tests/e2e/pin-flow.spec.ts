@@ -59,7 +59,8 @@ test.describe("PIN flow", () => {
     for (let i = 0; i < 5; i++) {
       await page.locator("input.pin-input").fill("999999");
       await page.locator("button.pin-submit").click();
-      await page.waitForTimeout(150);
+      // Espera a tentativa ser contada, não um tempo fixo: o PBKDF2 demora mais no CI.
+      await expect.poll(() => page.evaluate(() => Number(localStorage.getItem("pinFails") || 0)), { timeout: 10_000 }).toBe(i + 1);
     }
     const until = await page.evaluate(() =>
       Number(localStorage.getItem("pinBlockUntil") || 0),
@@ -78,7 +79,8 @@ test.describe("PIN flow", () => {
     for (let i = 0; i < 3; i++) {
       await page.locator("input.pin-input").fill("999999");
       await page.locator("button.pin-submit").click();
-      await page.waitForTimeout(150);
+      // Espera a tentativa ser contada, não um tempo fixo: o PBKDF2 demora mais no CI.
+      await expect.poll(() => page.evaluate(() => Number(localStorage.getItem("pinFails") || 0)), { timeout: 10_000 }).toBe(i + 1);
     }
     await page.locator("input.pin-input").fill("123456");
     await page.locator("button.pin-submit").click();

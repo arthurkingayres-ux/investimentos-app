@@ -206,22 +206,10 @@ test("nunca somada: o patrimônio do hero é idêntico com e sem reserva", async
   await expect(outra.getByTestId("reserva-valor")).toHaveText(/R\$\s99\.999,99/, { timeout: 10_000 });
   await irAoHoje(page);
   await irAoHoje(outra);
-  // Todas as facetas do hero, uma a uma, iguais nas duas páginas.
-  for (let i = 0; i < 4; i++) {
-    await page.locator(".fd").nth(i).click();
-    await outra.locator(".fd").nth(i).click();
-    await expect(page.locator("#hero-body .hero-face.on")).toHaveCount(1);
-    await expect(outra.locator("#hero-body .hero-face.on")).toHaveCount(1);
-    // Poll: a 1ª faceta pode ainda estar no count-up ao entrar no Hoje.
-    await expect.poll(async () => (await outra.locator("#hero-body .hero-face.on").innerText())
-      === (await page.locator("#hero-body .hero-face.on").innerText())).toBe(true);
-  }
-  // De volta à faceta 0: o count-up já rodou nesta sessão, o valor sai inteiro.
-  await page.locator(".fd").nth(0).click();
-  await outra.locator(".fd").nth(0).click();
-  const final = await page.locator("#hero-patrimonio").innerText();
-  expect(final).toMatch(/^R\$\s[\d.]+,\d{2}$/);
-  await expect(outra.locator("#hero-patrimonio")).toHaveText(final);
+  // O bloco do patrimônio inteiro (valor, selo, divisão, frase), igual nas duas páginas.
+  const final = await page.locator("#hero").innerText();
+  expect(final).toMatch(/R\$\s[\d.]+,\d{2}/);
+  expect(await outra.locator("#hero").innerText()).toBe(final);
   await ctx.close();
 });
 
