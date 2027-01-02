@@ -1,31 +1,45 @@
 :root {
-  --g-900: #064e3b;
-  --g-800: #065f46;
-  --g-700: #047857;
+  /* === 7a.DC.1 — linguagem nova (spec 7a.DC §4.1). FONTE ÚNICA. ===
+     Os nomes antigos abaixo viraram alias destes, para a tela ainda não
+     reconstruída já sair na paleta nova; os aliases caem na DC.7. */
+  --papel: #f3efe6;  --papel-2: #e9e4d8;
+  --tinta: #13211b;  --suave: #55625b;  --sobre: #f6f3ea;
+  --eua: #1d4b77;  --br: #0a5a45;  --fii: #a4611a;  --rf: #0d6778;  /* bloco cheio, texto --sobre */
+  --ambar: #8a4205;  --ambar-f: #f6e3c4;
+  --sobe: #0a5a45;  --sobe-f: #d9e8df;  --desce: #a32020;  --desce-f: #f3dada;
+  --sans: -apple-system, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* Cinco tamanhos de texto e dois de destaque. */
+  --t-12: 0.75rem;  --t-14: 0.875rem;  --t-16: 1rem;  --t-20: 1.25rem;  --t-26: 1.625rem;
+  --d-frase: 1.5rem;  --d-numero: 3.625rem;
+  --margem: 20px;
+
+  --g-900: var(--tinta);
+  --g-800: var(--tinta);
+  --g-700: var(--sobe);
   --g-600: #059669;
   --g-500: #10b981;
   --g-400: #34d399;
   --teal: #14b8a6;
   --amber: #f59e0b;
   --amber-light: #fbbf24;
-  --red: #b91c1c;
-  --ink: #1a1d1c;
-  --gray: #5b605a;
-  --neutral-50: #fafaf7;
-  --neutral-100: #f5f5f0;
-  --neutral-200: #e7e5de;
-  --neutral-300: #d4d4d0;
+  --red: var(--desce);
+  --ink: var(--tinta);
+  --gray: var(--suave);
+  --neutral-50: var(--papel);
+  --neutral-100: #e1dbce;
+  --neutral-200: #d6d0c2;
+  --neutral-300: #c6bfae;
 
   /* === Tokens adicionados em 7a.G.2 (cores secundárias por classe + erro PIN + alphas) === */
   --blue-500: #0284c7;       /* EUA dot, chart aporte secondary */
   --blue-700: #1d4ed8;       /* chart aporte primary */
   --purple-500: #a855f7;     /* Cripto dot */
-  --red-50:  #fef2f2;        /* PIN error background */
-  --red-200: #fecaca;        /* PIN error border */
-  --red-800: #991b1b;        /* PIN error text */
-  --amber-700: #b45309;      /* warning text */
-  --amber-900: #8a5a00;      /* warning text dark */
-  --teal-700: #0d7377;       /* chip-twr text */
+  --red-50:  var(--desce-f);        /* PIN error background */
+  --red-200: var(--desce-f);        /* PIN error border */
+  --red-800: var(--desce);        /* PIN error text */
+  --amber-700: var(--ambar);      /* warning text */
+  --amber-900: var(--ambar);      /* warning text dark */
+  --teal-700: var(--sobe);       /* chip-twr text */
 
   /* Alphas nomeados */
   --g-700-06: rgba(4, 120, 87, 0.06);  /* 7a.S.3: fundo do dataZoom (scrubber) */
@@ -34,14 +48,14 @@
   --g-900-04: rgba(6, 78, 59, 0.04);
   --g-900-07: rgba(6, 78, 59, 0.07);
 
-  --card-shadow: 0 1px 2px var(--g-900-04), 0 4px 16px var(--g-900-07);
+  --card-shadow: 0 0 #0000;
 
   /* === Identidade — categorias de ativos (7a.E.20, FONTE ÚNICA, NÃO DUPLICAR) === */
-  --cat-acoes-br:      #047857;  /* teal âncora (mantém #047857 do --g-700) */
-  --cat-eua:           #1e6091;  /* azul profundo (paleta refinada B; fecha drift 0284c7 vs 1d4ed8) */
-  --cat-fii:           #b8731f;  /* ocre/curry (calibrado em luminância) */
+  --cat-acoes-br:      var(--br);  /* teal âncora (mantém #047857 do --g-700) */
+  --cat-eua:           var(--eua);  /* azul profundo (paleta refinada B; fecha drift 0284c7 vs 1d4ed8) */
+  --cat-fii:           var(--fii);  /* ocre/curry (calibrado em luminância) */
   --cat-cripto:        #6d4ea8;  /* ametista escuro (calibrado em luminância) */
-  --cat-renda-fixa-br: #0e7490;  /* teal/cyan-700 — âncora institucional (RF, 7a.M.1) */
+  --cat-renda-fixa-br: var(--rf);  /* teal/cyan-700 — âncora institucional (RF, 7a.M.1) */
 
   /* === Semantic action tokens (7a.E.23) ===
      Aliasados aos tokens de identidade pra evitar drift e reforçar
@@ -54,7 +68,7 @@
   /* 7a.BK.1: o ocre de --sem-down não fecha AA como TEXTO no claro (3,8:1 no
      branco, 3,3:1 na própria tinta); este é o mesmo ocre escurecido, só para
      texto de estado. No escuro resolve para --sem-down (já passa). */
-  --sem-down-texto: #8f5b16;
+  --sem-down-texto: #7d4d0f;
   /* 7a.BK.1: "na faixa" — verde-acinzentado contido, para não competir com o
      teal de "pedindo aporte" nem com o ocre de "acima" (spec 7a.BK §3.7). */
   --faixa-ok:      #4f6b5d;
@@ -72,12 +86,12 @@
      de 10px, declaram o motivo com um marcador inline, verificado por
      tests/e2e/escala-tokens-lint.spec.ts. Mudar um tamanho = editar o token. */
   --num-poster: 2.5rem;    /* 40px — hero patrimônio                          */
-  --num-xl:     1.875rem;  /* 30px — ticker-vm-grande, rel-secao--manchete, aloca alvo */
-  --num-lg:     1.25rem;   /* 20px — r7d-delta, aporte-data                   */
-  --num-md:     1rem;      /* 16px — kpi, rent-metrica/periodo, classe %       */
-  --num-sm:     0.9375rem; /* 15px — ticker-vm, aporte, tabelas, política      */
-  --num-xs:     0.8125rem; /* 13px — ticker-pct, drift, anotações numéricas    */
-  --num-2xs:    0.625rem;  /* 10px — anotação numérica densa (DY por ativo, qty sub) */
+  --num-xl:     var(--t-26);  /* 26px — ticker-vm-grande, rel-secao--manchete, aloca alvo */
+  --num-lg:     var(--t-20);   /* 20px — r7d-delta, aporte-data                   */
+  --num-md:     var(--t-16);      /* 16px — kpi, rent-metrica/periodo, classe %       */
+  --num-sm:     var(--t-16); /* 16px — ticker-vm, aporte, tabelas, política      */
+  --num-xs:     var(--t-14); /* 14px — ticker-pct, drift, anotações numéricas    */
+  --num-2xs:    var(--t-12);  /* 12px — anotação numérica densa (DY por ativo, qty sub) */
 
   /* === Fase 7a.S — Refresh Monument (S.1 fundação, FONTE ÚNICA) ==============
      Substrato de tokens/motion. Valores LIGHT; o bloco [data-theme="dark"] é
@@ -99,20 +113,20 @@
   --num-poster-xl: 3.375rem;  /* 54px — poster monumento (DY dedicado S.7)              */
 
   /* Tokens semânticos (LIGHT; dark = S.12) */
-  --accent:         var(--g-700);  /* #047857 âncora teal semântica; dark-flip em S.12 */
+  --accent:         var(--sobe);  /* #047857 âncora teal semântica; dark-flip em S.12 */
   --accent-2:       var(--g-500);  /* #10b981 */
   --accent-soft:    rgba(4, 120, 87, 0.09);
-  --surface-2:      #f3f3ec;       /* superfície do grifo / pill */
-  --surface:        #ffffff;       /* 7a.S.12: tokeniza os antigos background:#fff/white de cards */
-  --faint:          #989e97;       /* eyebrow / captions muted */
-  --muted-aa:       #656b66;       /* 7a.CH.1: muted que passa AA 4,5:1 sobre surface/surface-2 */
+  --surface-2:      #e1dbce;       /* superfície do grifo / pill */
+  --surface:        var(--papel-2);       /* 7a.S.12: tokeniza os antigos background:#fff/white de cards */
+  --faint:          var(--suave);       /* eyebrow / captions muted */
+  --muted-aa:       var(--suave);       /* 7a.CH.1: muted que passa AA 4,5:1 sobre surface/surface-2 */
   --hero-glow:      transparent;   /* luz do hero — dark acende em S.12 */
   --card-topline:   transparent;   /* hairline superior dos cards — dark em S.12 */
-  --shadow-pressed: 0 1px 2px rgba(6, 78, 59, 0.06), 0 3px 10px -4px rgba(6, 78, 59, 0.14);
-  --pill:           #f3f3ec;  /* independente de --surface-2: diverge no dark S.12 (#12201a vs #101d16) */
-  --amber-bg:       #fbf3e3;
-  --amber-bd:       #eeddb8;
-  --tab-bg:         rgba(250, 250, 247, 0.86);
+  --shadow-pressed: 0 0 #0000;
+  --pill:           #e1dbce;  /* independente de --surface-2: diverge no dark S.12 (#12201a vs #101d16) */
+  --amber-bg:       var(--ambar-f);
+  --amber-bd:       var(--ambar-f);
+  --tab-bg:         var(--papel);
 }
 
 *, *::before, *::after {
@@ -138,7 +152,7 @@ html, body {
 }
 
 body {
-  font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--sans);
   background: var(--neutral-50);
   color: var(--ink);
   min-height: 100dvh;
@@ -150,7 +164,7 @@ body {
 }
 
 main {
-  padding: 1.5rem;
+  padding: 0 var(--margem);
   max-width: 520px;
   margin: 0 auto;
 }
@@ -173,19 +187,22 @@ h1 {
    (S.5/S.8/S.9/S.10 aplicam); variante --amber reservada ao box "NÃO
    funcionando" do Relatório. */
 .eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--faint);
+  font-size: var(--t-14);
+  font-weight: 600;
+  color: var(--suave);
   margin: 0;
 }
 
 /* 7a.S.4: variante das telas push (#ativo/#patrimonio/#relatorio) — mesma
    voz, cor --accent no lugar de --faint (sinaliza "você entrou mais fundo"
    sem reintroduzir peso/tamanho de h1). */
-.eyebrow--accent {
-  color: var(--accent);
+.eyebrow--accent,
+.grupo-cab .eyebrow {
+  font-size: var(--t-20);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--tinta);
 }
 
 .grifo {
@@ -406,38 +423,52 @@ h1 {
 }
 
 .raiox {
-  padding-bottom: 2rem;
+  padding: 12px 0 2rem;
 }
 
-/* 7a.S.12 — toggle ☽/☀ do Modo Plantão. Ícone discreto no canto (mapeia
-   .iconbtn do mockup): sem fundo/borda. 7a.CC: mora na linha do eyebrow do
-   .grupo-cab (só no Hoje); a margem negativa mantém o alvo de 44px sem
-   engordar a linha, que tem a mesma altura em todos os grupos. */
-.theme-toggle {
-  margin: -6px -10px -6px 0;
-  flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
+/* 7a.DC.1 — olho, tema e cadeado no topo de toda tela. Altura zero: assenta
+   sobre a linha do título (.grupo-cab__linha ou .breadcrumb, 56px as duas). */
+.topo-acoes {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 92; /* acima do cabeçalho (90), abaixo da barra e dos avisos */
+  height: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 0;
+  justify-content: flex-end;
+  margin-right: -10px; /* o traço do ícone alinha na margem de 20px */
+}
+.ico {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin-top: 6px;
+  display: inline-grid;
+  place-items: center;
   padding: 0;
-  font-size: 1.15rem;
-  color: var(--faint);
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--suave);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
+.ico svg, .breadcrumb svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ico-discreto[aria-pressed="true"], .cadeado.fechando { color: var(--tinta); }
+.cadeado__fechado, .cadeado.fechando .cadeado__aberto { opacity: 0; }
+.cadeado.fechando .cadeado__fechado { opacity: 1; }
+.ico:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; }
 @media (prefers-reduced-motion: no-preference) {
-  .theme-toggle { transition: transform var(--d1) var(--ease); }
-}
-/* 7a.S.2: mapeia .iconbtn do mockup. */
-.theme-toggle:active { transform: scale(.88); }
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 8px;
+  .ico { transition: transform var(--d1) var(--ease), color var(--d1) var(--ease); }
+  .ico:active { transform: scale(.9); }
+  .cadeado path { transition: opacity var(--d1) var(--ease); }
 }
 
 /* 7a.S.5: o hero deixou de ser <a class="hero-link"> (link único pro chart)
@@ -480,7 +511,7 @@ h1 {
 }
 
 .hero-label {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -534,7 +565,7 @@ h1 {
 }
 
 .hero-delta .seta {
-  font-size: 0.7rem;
+  font-size: var(--t-12);
   line-height: 1;
 }
 
@@ -591,7 +622,7 @@ h1 {
    o patrimônio de hoje tem 6, e o e2e trava 7 (hero-split-320.spec.ts). */
 .hero-split .col { flex: 1; min-width: max-content; }
 .hero-split .cap {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   letter-spacing: 0.06em;
   color: rgba(255, 255, 255, 0.72);
   margin-bottom: 0.25rem;
@@ -680,7 +711,7 @@ h1 {
   position: relative;
   z-index: 1;
   margin-top: 0.6rem;
-  font-size: 0.65625rem;
+  font-size: var(--t-12);
   color: rgba(255, 255, 255, 0.6);
   letter-spacing: 0.04em;
   display: flex;
@@ -1100,58 +1131,6 @@ h1 {
   margin: 0.5rem 0 0;
 }
 
-footer.rodape {
-  margin-top: 2rem;
-  padding: 1rem;
-  text-align: center;
-  border-top: 1px solid var(--neutral-200);
-  color: var(--gray);
-  font-size: 0.8rem;
-}
-
-footer.rodape p {
-  margin: 0 0 0.75rem;
-}
-
-footer.rodape code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.8rem;
-  color: var(--ink);
-}
-
-.btn-bloquear {
-  background: transparent;
-  border: 1px solid var(--neutral-200);
-  border-radius: 12px;
-  padding: 0.5rem 1.125rem;
-  min-height: 44px;
-  color: var(--gray);
-  font: inherit;
-  font-weight: 500;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* 7a.S.2: transform só anima quando o usuário não pediu redução de motion. */
-  .btn-bloquear { transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform var(--d1) var(--ease); }
-}
-
-.btn-bloquear:hover {
-  background: var(--neutral-100);
-  border-color: var(--neutral-300);
-  color: var(--ink);
-}
-
-.btn-bloquear:active {
-  transform: scale(.88); /* 7a.S.2: mapeia .iconbtn do mockup */
-}
-
-.btn-bloquear:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .toast {
   position: fixed;
   top: max(env(safe-area-inset-top), 0.75rem);
@@ -1273,24 +1252,33 @@ footer.rodape code {
 /* ── Telas de detalhe (Fase 7a.E) ───────────────────────────────────── */
 
 .tela-detalhes {
-  padding: 16px 20px 80px;
+  padding: 16px 0 32px;
   max-width: 720px;
   margin: 0 auto;
 }
 
 .breadcrumb {
+  position: sticky;
+  top: 0;
+  z-index: 90;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0 16px;
-  border-bottom: 1px solid var(--neutral-200);
-  margin-bottom: 16px;
+  gap: 4px;
+  min-height: 56px;
+  /* 132px: a largura dos três ícones do topo. */
+  padding: env(safe-area-inset-top, 0px) 132px 0 0;
+  margin: -16px 0 12px;
+  background: var(--papel);
 }
+/* O do Relatório mora sob o cabeçalho do grupo: só o seletor de mês. */
+.rel-breadcrumb { position: relative; z-index: 2; min-height: 44px; padding: 0; margin: 0 0 12px; }
 
+.breadcrumb > button { margin-left: -12px; }
 .breadcrumb button {
   background: none;
   border: none;
-  font-size: 1.625rem;
+  font: inherit;
+  font-size: var(--t-16);
   cursor: pointer;
   padding: 4px 12px;
   color: var(--g-900);
@@ -1325,84 +1313,50 @@ footer.rodape code {
 
 /* ── #rentabilidade ───────────────────────────────────────────────── */
 
-.escopo-toggle {
+/* 7a.DC.1 — o controle segmentado, um só no app: escopo, moeda, período e
+   janela. Selecionado = pílula de tinta cheia. */
+.escopo-toggle, .moeda-toggle, .rent2-janelas, .diag-janelas {
   display: flex;
-  gap: 8px;
-  padding: 8px 0 16px;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 0 6px;
 }
-
-.escopo-toggle button {
-  flex: 1;
-  padding: 10px 12px;
-  border: 1px solid var(--neutral-200);
-  background: var(--surface);
-  border-radius: 12px;
-  font: inherit; /* 20/12/2026: sem isto o <button> caía em Arial; tamanho e peso vêm abaixo */
-  font-size: 0.875rem;
-  cursor: pointer;
-  color: var(--ink);
-  font-weight: 600; /* 7a.S.6: era 500 — espelha peso 600 do .seg do mockup (seletor lidera) */
-}
-
-/* 7a.S.6: escopo ativo ganha peso extra (700, espelha o padrão 600/700
-   inativa/ativa da tab bar S.4) + anel sutil com --accent-soft (1º uso real
-   do token, reservado desde S.1) — reforça que a seleção É o gesto de
-   abertura da tela, não um controle secundário. APP-WIDE por design:
-   `.escopo-toggle` é compartilhado (rentabilidade Total/Brasil/EUA + proventos
-   Origem/Mensal) → a ênfase é linguagem única de segmented-control em toda a
-   marca (CRB 7a.S.6 general-swe; coberto por proventos.spec.ts + rentabilidade). */
-.escopo-toggle button.active {
-  background: var(--g-700);
-  color: white;
-  border-color: var(--g-700);
-  font-weight: 700;
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-
-/* Sub-toggle moeda (R$/US$) — só aparece em escopo=EUA. Variante secundária
-   menor que .escopo-toggle pra reforçar hierarquia visual: escopo > moeda. */
-.moeda-toggle {
-  display: flex;
-  gap: 6px;
-  padding: 0 0 12px;
-}
-
-.moeda-toggle button {
+.escopo-toggle button, .moeda-toggle button, .rent2-janela, .diag-janela {
   flex: 0 0 auto;
-  min-width: 56px;
-  padding: 6px 14px;
-  border: 1px solid var(--neutral-200);
-  background: var(--surface);
-  border-radius: 10px;
-  font: inherit; /* 20/12/2026: idem .escopo-toggle button */
-  font-size: 0.8125rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-size: var(--t-14);
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  color: var(--ink);
-  font-weight: 500;
+  touch-action: manipulation;
 }
-
-.moeda-toggle button.active {
-  background: var(--g-700);
-  color: white;
-  border-color: var(--g-700);
+.escopo-toggle button.active, .moeda-toggle button.active,
+.rent2-janela[aria-pressed="true"], .diag-janela[aria-pressed="true"] {
+  background: var(--tinta);
+  color: var(--papel);
 }
-
+.rent2-janela[aria-disabled="true"], .diag-janela[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) {
-  .escopo-toggle button,
-  .moeda-toggle button { transition: transform var(--d1) var(--ease); }
-}
-/* 7a.S.2: mapeia .seg do mockup. */
-.escopo-toggle button:active,
-.moeda-toggle button:active {
-  transform: scale(.96);
+  .escopo-toggle button, .moeda-toggle button, .rent2-janela, .diag-janela {
+    transition: transform var(--d1) var(--ease), background-color var(--d1) var(--ease), color var(--d1) var(--ease);
+  }
+  .escopo-toggle button:active, .moeda-toggle button:active,
+  .rent2-janela:not([aria-disabled="true"]):active, .diag-janela:not([aria-disabled="true"]):active { transform: scale(.96); }
 }
 
 /* 7a.L.1: sub-título acima do chart de rentabilidade — explicita métrica
    e âncora temporal (cresceu desde X). Atualiza dinamicamente conforme
    dataZoom. Estilo Monument (mono caps, color gray). */
 .chart-rent-subtitulo {
-  font-family: var(--mono, monospace);
-  font-size: 11px;
+  font-family: var(--mono);
+  font-size: var(--t-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--gray-medium, #6b7280);
@@ -1470,7 +1424,7 @@ footer.rodape code {
   margin-bottom: 8px;
 }
 .prov-total .pt-lbl {
-  font-size: 0.65625rem;
+  font-size: var(--t-12);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1490,7 +1444,7 @@ footer.rodape code {
    dado (a última barra, ano/mês corrente, ainda está acumulando). Estilo
    caption discreto, no tom das legendas de gráfico da casa. */
 .chart-partial-note {
-  font-size: 11px;
+  font-size: var(--t-12);
   color: var(--faint);
   text-align: center;
   margin: 6px 0 0;
@@ -1798,7 +1752,7 @@ footer.rodape code {
 }
 .aloca-fora__titulo {
   margin: 0 0 2px;
-  font-size: 11px;
+  font-size: var(--t-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1915,7 +1869,7 @@ footer.rodape code {
 }
 
 .kpi-label {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--gray);
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -1971,7 +1925,7 @@ footer.rodape code {
 .dy-cap {
   display: flex;
   justify-content: space-between;
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--faint);
   letter-spacing: 0.03em;
   margin-bottom: 10px;
@@ -2080,7 +2034,7 @@ footer.rodape code {
 }
 .dy-champs .dc-h .c {
   white-space: nowrap;
-  font-size: 0.65625rem;
+  font-size: var(--t-12);
   color: var(--faint);
   letter-spacing: 0.04em;
 }
@@ -2119,7 +2073,7 @@ footer.rodape code {
 }
 .dy-sem-h {
   margin: 14px 0 2px;
-  font-size: 0.65625rem;
+  font-size: var(--t-12);
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--faint);
@@ -2133,7 +2087,7 @@ footer.rodape code {
 }
 .champ .rk {
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   font-weight: 800;
   color: var(--faint);
   width: 14px;
@@ -2183,7 +2137,7 @@ footer.rodape code {
 }
 .champ-bar .rs {
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--gray);
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
@@ -2192,7 +2146,7 @@ footer.rodape code {
 .footnote-dy {
   margin: 28px 0 0;
   text-align: center;
-  font-size: 0.71875rem;
+  font-size: var(--t-12);
   color: var(--faint);
 }
 .footnote-dy code {
@@ -2244,7 +2198,7 @@ footer.rodape code {
 
 .tabela-movimentos th,
 .tabela-proventos th {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--gray);
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -2347,39 +2301,6 @@ footer.rodape code {
   font-size: 0.875rem;
   cursor: pointer;
 }
-
-.rent2-janelas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 0 8px;
-}
-/* 2 × 2: de 320 a 412 px os 4 botões nunca cabem numa linha, e o flex-wrap
-   livre deixava "Desde …" órfão na largura inteira (crítica 7a.BD.2). */
-.rent2-janela {
-  flex: 1 1 calc(50% - 3px);
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--neutral-200);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.rent2-janela[aria-pressed="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink), 0 0 0 2px var(--accent-soft);
-  font-weight: 700;
-}
-.rent2-janela[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.rent2-janela:active { transform: scale(.97); }
-.rent2-janela[aria-disabled="true"]:active { transform: none; }
 
 .rent2-motivo {
   margin: 0 0 4px;
@@ -2712,7 +2633,6 @@ button.ponte-degrau { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rent2-janela,
   .ponte-degrau { transition: transform var(--d1) var(--ease), background-color var(--d1) var(--ease); }
   .ponte-degrau:active { transform: scale(.98); }
   .ponte-barra { transition: transform var(--d2) var(--ease); }
@@ -2899,7 +2819,7 @@ button.ponte-degrau { cursor: pointer; }
   vertical-align: middle;
   background: rgba(26, 29, 28, 0.06);
   color: var(--gray, #5b605a);
-  font-size: 0.625rem;  /* fora-da-escala: badge uppercase */
+  font-size: var(--t-12);  /* fora-da-escala: badge uppercase */
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2917,8 +2837,8 @@ button.ponte-degrau { cursor: pointer; }
   vertical-align: baseline;
   background: rgba(26, 29, 28, 0.06);
   color: var(--gray, #5b605a);
-  font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-  font-size: 0.6875rem;
+  font-family: var(--sans);
+  font-size: var(--t-12);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.3;
@@ -2939,7 +2859,7 @@ button.ponte-degrau { cursor: pointer; }
 
 /* Hint discreto abaixo do gráfico quando há mês selecionado. */
 .proventos-hint-limpar {
-  font-size: 10px;  /* fora-da-escala: rótulo uppercase */
+  font-size: var(--t-12);  /* fora-da-escala: rótulo uppercase */
   color: var(--gray, #5b605a);
   text-align: center;
   margin: 2px 0 8px;
@@ -3020,7 +2940,7 @@ button.ponte-degrau { cursor: pointer; }
 
 .aporte-label {
   display: block;
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3103,7 +3023,7 @@ button.ponte-degrau { cursor: pointer; }
   display: block;
   margin-top: 6px;
   color: var(--faint);
-  font-size: 0.71875rem;
+  font-size: var(--t-12);
 }
 /* 7a.AU: o desvio aceito do aporte restrito, dito sem cor de alerta — é
    escolha do Dr. Arthur, não erro. Mesmo corpo da nota, linha própria. */
@@ -3152,7 +3072,7 @@ button.ponte-degrau { cursor: pointer; }
   color: var(--g-900);
 }
 .aporte-cat-tag {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -3177,7 +3097,7 @@ button.ponte-degrau { cursor: pointer; }
 .aporte-trilha-line {
   display: flex;
   justify-content: space-between;
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--gray);
   font-variant-numeric: tabular-nums;
   margin-top: 6px;
@@ -3212,7 +3132,7 @@ button.ponte-degrau { cursor: pointer; }
   color: var(--ink);
 }
 .aporte-compra-sub {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   color: var(--gray);
   font-variant-numeric: tabular-nums;
 }
@@ -3247,7 +3167,7 @@ button.ponte-degrau { cursor: pointer; }
   border-top: 1px solid var(--neutral-200);
 }
 .aporte-section-label {
-  font-size: 0.6875rem;
+  font-size: var(--t-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3409,7 +3329,7 @@ button.ponte-degrau { cursor: pointer; }
    seta como sinal de FORMA do estado aberto/fechado, e o corpo é o mesmo da
    resposta que vivia na Sugestão — agora por rodada. */
 .proposta-lista-tit {
-  font-size: 0.71875rem;
+  font-size: var(--t-12);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3940,7 +3860,7 @@ button.ponte-degrau { cursor: pointer; }
 }
 .comite-relatorios__tit {
   margin: 0 0 6px;
-  font-size: 0.71875rem;
+  font-size: var(--t-12);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3972,13 +3892,9 @@ button.ponte-degrau { cursor: pointer; }
 }
 /* === Tab bar + Monument typography (sub-fases 7a.I.1 + 7a.I.2) ============= */
 :root {
-  --tab-bar-height: 56px;
-  --tab-bar-bg: var(--neutral-50);
-  --tab-bar-border: var(--neutral-200);
-  --tab-active: var(--g-900);
-  --tab-inactive: var(--gray);
-  --tab-indicator-height: 2px;
-  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --tab-bar-height: 72px; /* barra de 58px + 14px de respiro embaixo */
+  --tab-bar-border: transparent;
+  --mono: var(--sans); /* 7a.DC.1: uma voz só; o token sai na DC.7 */
 }
 
 .hero-valor {
@@ -4017,76 +3933,44 @@ button.ponte-degrau { cursor: pointer; }
   margin: 0;
 }
 
+/* 7a.DC.1 — barra flutuante; o grupo ativo é a pílula de tinta cheia. */
 .tab-bar {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  /* 7a.S.4: frosted — mockup .tabbar (translúcido + blur em vez de opaco). */
-  background: var(--tab-bg);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border-top: 1px solid var(--tab-bar-border);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 28px);
+  max-width: 440px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  padding: 5px;
+  background: var(--papel-2);
+  border-radius: 24px;
+  box-shadow: 0 8px 28px rgba(10, 30, 22, .16);
   z-index: 100;
 }
-
 .tab-bar a {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 7a.S.4: rótulos por extenso (mockup .tab) — 10.5px/600/.01em, sem
-     text-transform (o texto já vem com a capitalização final). min-width:0
-     evita "grid blowout" (a track de 1fr cresceria além de 64px @320px se
-     o item tivesse min-width:auto padrão com uma palavra sem quebra). */
-  font-size: 10.5px;
+  min-width: 0; /* sem isto a trilha de 1fr cresce com a palavra */
+  min-height: 48px;
+  border-radius: 19px;
+  font-size: var(--t-14);
+  letter-spacing: -0.01em;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--suave);
   text-decoration: none;
-  letter-spacing: 0.01em;
-  min-height: 44px;
-  min-width: 0;
-  padding: 0 2px;
-  text-align: center;
 }
+.tab-bar a[aria-current="page"] { background: var(--tinta); color: var(--papel); }
+.tab-bar a:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  .tab-bar a { transition: transform var(--d1) var(--ease); }
+  .tab-bar a { transition: transform var(--d1) var(--ease), background-color 220ms var(--ease), color 220ms var(--ease); }
+  .tab-bar a:active { transform: scale(.94); }
 }
-/* 7a.S.2: mapeia .tab do mockup. */
-.tab-bar a:active {
-  transform: scale(.9);
-}
+@media (max-width: 359px) { .tab-bar a { font-size: var(--t-12); } }
 
-.tab-bar a[aria-current="page"] {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.tab-bar a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-/* 7a.I.6: indicator único que desliza entre tabs em vez de pseudo ::before por-tab.
-   Posição em px setada via --tab-indicator-x pelo JS (updateTabIndicator). */
-.tab-bar-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: var(--tab-indicator-height);
-  width: 10%; /* 50% da largura de uma tab (= 10% do nav, já que são 5 tabs) */
-  background: var(--tab-active);
-  border-radius: 0 0 2px 2px;
-  transform: translateX(var(--tab-indicator-x, 0px));
-  transition: transform 220ms var(--ease);
-  pointer-events: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .tab-bar-indicator { transition: none; }
   /* Alpine seta inline transition-duration durante x-transition; força 0 nas tab sections. */
   main section[x-show] { transition-duration: 0ms !important; }
 }
@@ -4118,67 +4002,55 @@ button.ponte-degrau { cursor: pointer; }
   position: sticky;
   top: 0;
   z-index: 90; /* abaixo da barra (100) e dos snackbars */
-  margin: -1.5rem -1.5rem 0.5rem;
-  padding: env(safe-area-inset-top, 0px) 1rem 0;
-  background: var(--tab-bg);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--tab-bar-border);
+  margin: 0 calc(-1 * var(--margem));
+  padding: env(safe-area-inset-top, 0px) var(--margem) 0;
+  background: var(--papel);
 }
 .grupo-cab__linha {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px; /* a mesma em todo grupo, com ou sem o toggle do Hoje */
-  padding-top: 8px;
+  min-height: 56px;
+  padding-right: 132px; /* a largura dos três ícones do topo */
 }
 /* A faixa nunca quebra linha: rola na horizontal dentro dela, sem barra de
    rolagem visível; o corpo da página nunca rola de lado. */
 .faixa {
   display: flex;
-  gap: 4px;
+  gap: 22px;
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
-  padding: 2px 0 6px;
 }
 .faixa::-webkit-scrollbar { display: none; }
 .faixa a {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gray);
+  font-size: var(--t-16);
+  font-weight: 500;
+  color: var(--suave);
   text-decoration: none;
 }
-/* Pílula OPACA, pré-composta sobre o fundo da página do tema: o cabeçalho é
-   translúcido, e o hero escuro rolando por baixo derrubava o --accent sobre
-   --accent-soft para ~3,4:1 no claro (spec 7a.CC §5.11). Opaca, a pílula tem
-   sempre o tom de repouso (4,6:1 no claro, 8,8:1 no Plantão). */
-.faixa a[aria-current="page"] {
-  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--neutral-50);
-  color: var(--accent);
-  font-weight: 700;
+/* Ativa por forma e peso, não só por cor: o ponto na frente do nome. */
+.faixa a[aria-current="page"] { color: var(--tinta); font-weight: 700; }
+.faixa a[aria-current="page"]::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
-.faixa a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* Pílula: só cor e fundo, sem deslocar layout (duração do tabIndicator). */
-  .faixa a { transition: background-color 220ms var(--ease), color 220ms var(--ease); }
-}
+.faixa a:focus-visible { outline: 2px solid var(--tinta); outline-offset: -2px; border-radius: 10px; }
 
 /* 7a.CC.3 (spec §5.9): faixa do ativo, logo abaixo do .breadcrumb das telas
    do contexto do ativo (Posição, Dossiê, Retorno esperado). Mesmo componente
    da faixa de grupo; aqui sobe para perto do breadcrumb, que já traz a
    hairline de baixo. */
-.faixa-ativo { margin: -8px 0 12px; }
+.faixa-ativo { margin: -12px 0 12px; }
 
 /* Troca de segmento dentro do ativo (§5.10): a tela entra pelo fade de troca
    de tela (tabFade, 220ms), não pelo push. A classe vem do <main>
@@ -4208,7 +4080,7 @@ body:has(.tab-bar) main {
 
 .aporte-bloco .aporte-label {
   margin: 0 0 0.5rem;
-  font-size: 11px;
+  font-size: var(--t-12);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gray);
@@ -4258,7 +4130,7 @@ body:has(.tab-bar) main {
 .pede-atencao { margin: 0.75rem 0 0; }
 .pede-atencao__titulo {
   margin: 0 0 0.25rem;
-  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  font-size: var(--t-12); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
   color: var(--gray);
 }
 .pede-atencao__lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--neutral-200); }
@@ -4284,7 +4156,7 @@ body:has(.tab-bar) main {
 }
 
 .r7d-label {
-  font-size: 11px;
+  font-size: var(--t-12);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -4321,7 +4193,7 @@ body:has(.tab-bar) main {
 
 .r7d-row > span:first-child {
   color: var(--gray);
-  font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.875rem;
 }
 
@@ -4338,7 +4210,7 @@ body:has(.tab-bar) main {
 
 .r7d-lista h3 {
   margin: 0 0 0.4rem;
-  font-size: 10px;  /* fora-da-escala: rótulo uppercase */
+  font-size: var(--t-12);  /* fora-da-escala: rótulo uppercase */
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -4420,7 +4292,7 @@ body:has(.tab-bar) main {
 }
 
 .r7d-movers-title {
-  font-size: 10px;  /* fora-da-escala: rótulo uppercase */
+  font-size: var(--t-12);  /* fora-da-escala: rótulo uppercase */
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -4430,7 +4302,7 @@ body:has(.tab-bar) main {
 .r7d-movers-star { color: var(--gray); }
 
 .r7d-movers-cap {
-  font-size: 10px;  /* fora-da-escala: legenda de prosa, sem número */
+  font-size: var(--t-12);  /* fora-da-escala: legenda de prosa, sem número */
   color: var(--gray);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4461,7 +4333,7 @@ body:has(.tab-bar) main {
 }
 
 .r7d-movers .arr {
-  font-size: 0.7rem;
+  font-size: var(--t-12);
   line-height: 1;
   color: var(--gray);
 }
@@ -4777,7 +4649,7 @@ body:has(.tab-bar) main {
   background: var(--amber);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rel-dot::after { animation: rel-dot-pulse 2.4s ease-out infinite; }
+  .rel-dot::after { animation: rel-dot-pulse 2.4s ease-out 2; }
 }
 @keyframes rel-dot-pulse {
   0%   { transform: scale(1);   opacity: .7; }
@@ -4941,7 +4813,7 @@ body:has(.tab-bar) main {
    relatorio-mensal.spec.ts resolverem a 2 elementos (strict mode). */
 .rel-loading, .dossie-loading { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
 .rel-skeleton, .dossie-skeleton { height: 18px; border-radius: 6px; background: var(--neutral-100);
-  animation: rel-pulse 1.4s ease-in-out infinite; }
+  animation: rel-pulse 1.4s ease-in-out 8; }
 .rel-skeleton--short, .dossie-skeleton--short { width: 55%; }
 @keyframes rel-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) {
@@ -4966,34 +4838,41 @@ body:has(.tab-bar) main {
 :root[data-theme="dark"] {
   color-scheme: dark;
 
+  /* 7a.DC.1 — pares escuros da linguagem nova. */
+  --papel: #07100c;  --papel-2: #111c16;
+  --tinta: #efece1;  --suave: #a1aca5;  --sobre: #f6f3ea;
+  --eua: #1a4570;  --br: #0c5b47;  --fii: #8f5516;  --rf: #0c5c6b;
+  --ambar: #f3b75c;  --ambar-f: #2b200d;
+  --sobe: #5fd3a6;  --sobe-f: #0f2a20;  --desce: #f08a8a;  --desce-f: #2d1313;
+
   /* Surfaces (warm OLED) */
-  --neutral-50:  #040906;
-  --neutral-100: #0c1510;
-  --neutral-200: #1c2b23;
-  --neutral-300: #14211a;
-  --surface:     #0c1510;
-  --surface-2:   #101d16;
+  --neutral-50:  var(--papel);
+  --neutral-100: #1b2922;
+  --neutral-200: #26352d;
+  --neutral-300: #33443b;
+  --surface:     var(--papel-2);
+  --surface-2:   #1b2922;
 
   /* Texto */
-  --ink:   #f1efe4;
-  --gray:  #8fa598;
-  --faint: #5d7065;
-  --muted-aa: #93a89c;             /* 7a.CH.1: idem, no Plantao */
+  --ink:   var(--tinta);
+  --gray:  var(--suave);
+  --faint: var(--suave);
+  --muted-aa: var(--suave);             /* 7a.CH.1: idem, no Plantao */
 
   /* Teal/accent — teal vira LUZ */
-  --accent:      #34d399;
+  --accent:      var(--sobe);
   --accent-2:    #6ee7b7;
   --accent-soft: rgba(52, 211, 153, 0.12);
-  --hero-glow:   rgba(52, 211, 153, 0.2);
+  --hero-glow:   transparent;
 
   /* Brand teal legado (--g-900, --g-700, --g-500, --teal-700) — mesma família
      cromática do --accent (headings/links/positivos que ainda referenciam
      --g-900/--g-700/--g-500 diretamente, pré-7a.E.23). .hero e .pin-submit
      têm overrides dedicados abaixo — não dependem do flip destes tokens base. */
-  --g-900:    #6ee7b7;
-  --g-700:    #34d399;
+  --g-900:    var(--tinta);
+  --g-700:    var(--sobe);
   --g-500:    #6ee7b7;
-  --teal-700: #5eead4;
+  --teal-700: var(--sobe);
   --g-700-06: rgba(52, 211, 153, 0.08);
   --g-700-12: rgba(52, 211, 153, 0.16);
   --teal-14:  rgba(94, 234, 212, 0.16);
@@ -5001,16 +4880,16 @@ body:has(.tab-bar) main {
   --g-900-07: rgba(0, 0, 0, 0.5);
 
   /* Semânticos */
-  --red:            #f87171;
+  --red:            var(--desce);
   --amber:          #fbbf24;
-  --amber-700:      #fdba74;
+  --amber-700:      var(--ambar);
   --blue-700:       #60a5fa;  /* S&P 500 (benchmark, lido JS-side em echarts-theme) — AA ~7.8:1 no dark; distinto de --cat-eua/--gray/--amber-700 (CRB 7a.S.12) */
-  --amber-bg:       #1b1608;
-  --amber-bd:       #3a2f12;
-  --pill:           #12201a;
-  --card-topline:   rgba(255, 255, 255, 0.045);
-  --tab-bg:         rgba(6, 12, 9, 0.84);
-  --shadow-pressed: 0 1px 2px rgba(0, 0, 0, 0.5), 0 5px 14px -6px rgba(0, 0, 0, 0.6);
+  --amber-bg:       var(--ambar-f);
+  --amber-bd:       var(--ambar-f);
+  --pill:           #1b2922;
+  --card-topline:   transparent;
+  --tab-bg:         var(--papel);
+  --shadow-pressed: 0 0 #0000;
 
   /* Categorias (theme-aware, 7a.E.20 — dot/série colorido, texto nunca) */
   --cat-eua:           #5aa7dc;
@@ -5027,13 +4906,13 @@ body:has(.tab-bar) main {
   --faixa-ok:      #9db8a8;
   --faixa-ok-tint: rgba(157, 184, 168, 0.16);
   --etq-veu:       transparent;
-  --etq-texto:     var(--neutral-50);
+  --etq-texto:     var(--papel);
 
   /* Erro (.erro-nao-encontrado) — 100% token-based, sem override adicional
      de componente necessário. */
-  --red-50:  #2a1212;
-  --red-200: #5b2323;
-  --red-800: #fca5a5;
+  --red-50:  var(--desce-f);
+  --red-200: var(--desce-f);
+  --red-800: var(--desce);
 }
 
 /* ── Hero: sempre um card "monumento" escuro nos DOIS temas — não decorre
@@ -5053,8 +4932,6 @@ body:has(.tab-bar) main {
 [data-theme="dark"] .frase-submit,
 [data-theme="dark"] .aporte-pill,
 [data-theme="dark"] .toast,
-[data-theme="dark"] .escopo-toggle button.active,
-[data-theme="dark"] .moeda-toggle button.active,
 [data-theme="dark"] .lado-B,
 [data-theme="dark"] .lado-S,
 [data-theme="dark"] .update-snackbar {
@@ -5087,10 +4964,6 @@ body:has(.tab-bar) main {
 }
 [data-theme="dark"] .dy-champs {
   box-shadow: inset 0 1px 0 var(--card-topline);
-}
-
-[data-theme="dark"] .tab-bar-indicator {
-  box-shadow: 0 0 14px rgba(52, 211, 153, 0.55);
 }
 
 [data-theme="dark"] .poster,
@@ -5202,7 +5075,7 @@ body:has(.tab-bar) main {
 }
 .dossie-grifo { display: flex; flex-direction: column; gap: 4px; }
 .dossie-grifo__rot {
-  font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
+  font-size: var(--t-12); font-weight: 800; letter-spacing: 0.14em;
   text-transform: uppercase; color: var(--accent);
 }
 .dossie-grifo p {
@@ -5279,7 +5152,7 @@ body:has(.tab-bar) main {
 .dossie-numeros__par { padding: 8px 0; border-bottom: 1px solid var(--neutral-100); }
 .dossie-numeros__par:last-child { border-bottom: none; }
 .dossie-numeros dt {
-  font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: var(--t-12); letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--gray); margin-bottom: 2px;
 }
 .dossie-numeros dd {
@@ -5328,34 +5201,7 @@ body:has(.tab-bar) main {
 /* Cada botão cresce a partir da largura do próprio rótulo (nunca menor que
    ele): "Desde mmm/aa" vazava da borda a 320 px com flex-basis 0. Sem
    espaço para os três, o último desce e ocupa a linha inteira. */
-.diag-janelas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
-.diag-janela {
-  flex: 1 1 auto;
-  min-width: max-content;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--neutral-200);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  touch-action: manipulation;
-}
-.diag-janela[aria-pressed="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink), 0 0 0 2px var(--accent-soft);
-  font-weight: 700;
-}
-.diag-janela[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
-.diag-janela:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .diag-janela { transition: transform var(--d1) var(--ease); }
-  .diag-janela:active { transform: scale(.97); }
-  .diag-janela[aria-disabled="true"]:active { transform: none; }
-}
+.diag-janela:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 /* Abaixo de 360 px os três rótulos só cabem numa linha mais compactos. */
 @media (max-width: 359px) {
   .diag-janela { padding: 0 6px; font-size: 0.75rem; }
@@ -5405,11 +5251,11 @@ body:has(.tab-bar) main {
 /* Ancoragem proporcional (left: x% + translateX(-x%)): no começo o rótulo
    sai do fundo para a direita, no fim para a esquerda, e nunca passa da coluna. */
 .diag-grafico__guia-rotulo {
-  position: absolute; right: 0; transform: translateY(-115%); font-size: 0.6875rem; color: var(--gray);
+  position: absolute; right: 0; transform: translateY(-115%); font-size: var(--t-12); color: var(--gray);
   font-variant-numeric: tabular-nums;
 }
 .diag-grafico__zero-rotulo { top: 0; }
-.diag-grafico__eixo { display: flex; justify-content: space-between; margin: 0; font-size: 0.6875rem; color: var(--gray); font-variant-numeric: tabular-nums; }
+.diag-grafico__eixo { display: flex; justify-content: space-between; margin: 0; font-size: var(--t-12); color: var(--gray); font-variant-numeric: tabular-nums; }
 
 .diag-texto { margin: 1.125rem 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink); max-width: 68ch; font-variant-numeric: tabular-nums; }
 .diag-texto + .diag-texto { margin-top: 0.625rem; }
@@ -5864,3 +5710,6 @@ body:has(.tab-bar) main {
 .conferencia__mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .conferencia__fonte { margin-top: 0.4rem; }
 .conferencia__fonte.is-desatualizada { color: var(--amber-700); font-weight: 600; }
+
+/* 7a.DC.1 — modo discreto: o que ele digita vira ponto, como numa senha. */
+.aporte-input.is-discreto, #comite-remetido.is-discreto { -webkit-text-security: disc; }

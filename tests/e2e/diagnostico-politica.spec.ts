@@ -689,6 +689,8 @@ test.describe("7a.BS.2 — capítulo 2: regras de forma (spec §6.5)", () => {
             const caixa = (el: Element) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
             const fora = Array.from(raiz.querySelectorAll(".diag-ensaio *"))
               .filter((el) => !el.closest(".sr-only"))
+              // a guia tem 100% do trilho e anda por translateX: a sobra é cortada pelo trilho
+              .filter((el) => !(el.matches(".pol-guia") && getComputedStyle(el.parentElement!).overflowX === "hidden"))
               .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && (b.right > col.right + 0.5 || b.left < col.left - 0.5); })
               .map((el) => (el as HTMLElement).getAttribute("class") + " " + nrm(el.textContent).slice(0, 30));
             for (const b of Array.from(raiz.querySelectorAll("button"))) {

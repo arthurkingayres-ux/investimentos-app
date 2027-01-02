@@ -167,17 +167,17 @@ test.describe("7a.R.3.b Task 3 — cabeçalho, arco, frescor e tese", () => {
     // FII → --cat-fii (ocre), não o fallback --g-700.
     const cor = await page.locator(".tela-dossie .dossie-dot")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(cor).toBe("rgb(184, 115, 31)");
+    expect(cor).toBe("rgb(164, 97, 26)");
   });
 
   test("ponte de vocabulário: 'Ação BR' e 'Exterior' NÃO caem no fallback teal", async ({ page }) => {
     await autenticar(page);
     await abrirDossie(page, "SMAL11"); // categoria "Ação BR" → --cat-acoes-br
     expect(await page.locator(".tela-dossie .dossie-dot")
-      .evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(4, 120, 87)");
+      .evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(10, 90, 69)");
     await abrirDossie(page, "AMZN");   // categoria "Exterior" → --cat-eua
     expect(await page.locator(".tela-dossie .dossie-dot")
-      .evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 96, 145)");
+      .evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(29, 75, 119)");
     await expect(page.locator(".tela-dossie .dossie-cabecalho .flag")).toHaveText("🇺🇸");
   });
 

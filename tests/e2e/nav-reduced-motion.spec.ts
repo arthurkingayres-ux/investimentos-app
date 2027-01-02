@@ -32,7 +32,7 @@ test.describe("drarthurNav.motion (7a.I.6)", () => {
     const motion = await page.evaluate(() => (window as any).drarthurNav.motion);
     expect(motion.reduced).toBe(false);
     expect(motion.tabFade).toBe(220);
-    expect(motion.tabIndicator).toBe(220);
+    expect(motion.cadeado).toBe(320);
     expect(motion.countUp).toBe(700);
     expect(motion.push).toBe(280);
     expect(motion.segmented).toBe(280);
@@ -46,26 +46,23 @@ test.describe("drarthurNav.motion (7a.I.6)", () => {
     const motion = await page.evaluate(() => (window as any).drarthurNav.motion);
     expect(motion.reduced).toBe(true);
     expect(motion.tabFade).toBe(0);
-    expect(motion.tabIndicator).toBe(0);
+    expect(motion.cadeado).toBe(0);
     expect(motion.countUp).toBe(0);
     expect(motion.push).toBe(0);
     expect(motion.segmented).toBe(0);
     await context.close();
   });
 
-  test("ativarCountUpHero refresh dentro da sessão pula RAF e seta valor final", async ({
+  test("o patrimônio nasce com o valor final na primeira abertura: não conta", async ({
     browser,
   }) => {
-    // 7a.I.6 CRB iter 2: o hero tem 2 caminhos (primeira load = applyCountUp,
-    // refresh = textContent direto). Aqui exercemos o refresh: pré-seta
-    // heroCountUpDone via addInitScript e valida que o hero já vem formatado.
+    // 7a.DC.1: patrimônio não conta (spec §4.5); nem na primeira vez da sessão.
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.route("**/portfolio.json.enc", (route) =>
       route.fulfill({ status: 200, body: FIXTURE, contentType: "text/plain" }),
     );
     await page.addInitScript(() => {
-      sessionStorage.setItem("heroCountUpDone", "1");
       localStorage.setItem("pin", "123456");
       localStorage.setItem(
         "pinTimestamp",
@@ -76,7 +73,7 @@ test.describe("drarthurNav.motion (7a.I.6)", () => {
     await expect(page.locator(".raiox")).toBeVisible({ timeout: 10_000 });
     const hero = page.locator("#hero-patrimonio");
     await expect(hero).toBeVisible();
-    // Refresh path = valor final imediato. Comparamos contra o valor exato
+    // Comparamos contra o valor exato
     // derivado do fixture (não só prefix/non-zero) para que um bug que ainda
     // produza BRL não-zero seja detectado.
     const expectedText = await page.evaluate(() => {

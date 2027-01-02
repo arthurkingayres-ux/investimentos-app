@@ -105,7 +105,7 @@ test.describe("7a.S.12 Task 1 — bloco dark + toggle + persist + boot", () => {
       const s = getComputedStyle(document.documentElement);
       return { accent: s.getPropertyValue("--accent").trim(), ink: s.getPropertyValue("--ink").trim() };
     });
-    expect(claro.accent).toBe("#047857");
+    expect(claro.accent).toBe("#0a5a45");
 
     await page.locator("button.theme-toggle").click();
     const escuro = await page.evaluate(() => {
@@ -117,10 +117,10 @@ test.describe("7a.S.12 Task 1 — bloco dark + toggle + persist + boot", () => {
         surface: s.getPropertyValue("--surface").trim(),
       };
     });
-    expect(escuro.accent).toBe("#34d399");
-    expect(escuro.ink).toBe("#f1efe4");
+    expect(escuro.accent).toBe("#5fd3a6");
+    expect(escuro.ink).toBe("#efece1");
     expect(escuro.catAcoesBr).toBe("#34d399");
-    expect(escuro.surface).toBe("#0c1510");
+    expect(escuro.surface).toBe("#111c16");
     expect(escuro.accent).not.toBe(claro.accent);
     expect(escuro.ink).not.toBe(claro.ink);
   });
@@ -129,8 +129,8 @@ test.describe("7a.S.12 Task 1 — bloco dark + toggle + persist + boot", () => {
     await autenticar(page);
     await page.locator("button.theme-toggle").click();
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    // --neutral-50 dark = #040906 = rgb(4, 9, 6)
-    expect(bg).toBe("rgb(4, 9, 6)");
+    // --papel escuro = #07100c
+    expect(bg).toBe("rgb(7, 16, 12)");
     const heroBg = await page.evaluate(() => {
       const el = document.querySelector(".hero");
       return el ? getComputedStyle(el).backgroundColor : null;
@@ -140,9 +140,8 @@ test.describe("7a.S.12 Task 1 — bloco dark + toggle + persist + boot", () => {
   });
 });
 
-// O toggle só existe dentro de `.raiox` (x-show="rota === ''") — no instante
-// do clique NENHUMA tela de chart pode estar ativa (mesmo racional documentado
-// em alternarTema(), js/app.js). O fluxo real e testável é: usuário troca o
+// 7a.DC.1: o toggle está em toda tela (o caso "com o gráfico aberto" vive em
+// modo-discreto.spec.ts). Aqui fica o outro caminho: usuário troca o
 // tema na home → navega (ou volta) para a tela do chart → hidratarX() roda de
 // novo (dispose+init incondicional a cada entrada na rota) já lendo os tokens
 // recém-reregistrados. `voltarHome` navega via a MESMA rota do tab-bar usada
@@ -171,8 +170,8 @@ test.describe("7a.S.12 Task 2 — repaint dos charts", () => {
       };
     });
     // 7a.BD.2: o rótulo do último ponto da carteira é --ink (brief de design §4).
-    expect(antes.markColor).toBe("#1a1d1c");
-    expect(antes.tooltipBg).toBe("#ffffff");
+    expect(antes.markColor).toBe("#13211b");
+    expect(antes.tooltipBg).toBe("#e9e4d8");
 
     await voltarHomeEAlternarTema(page);
     await page.goto("/#rentabilidade");
@@ -188,9 +187,9 @@ test.describe("7a.S.12 Task 2 — repaint dos charts", () => {
         tooltipBg: tooltip.backgroundColor,
       };
     });
-    expect(depois.markColor).toBe("#f1efe4");
+    expect(depois.markColor).toBe("#efece1");
     expect(depois.markColor).not.toBe(antes.markColor);
-    expect(depois.tooltipBg).toBe("#0c1510");
+    expect(depois.tooltipBg).toBe("#111c16");
     expect(depois.tooltipBg).not.toBe(antes.tooltipBg);
   });
 
@@ -255,7 +254,7 @@ test.describe("7a.S.12 Task 2 — repaint dos charts", () => {
     await expect(page.locator("#patrimonio-grafico canvas[data-zr-dom-id]")).toBeVisible({ timeout: 5_000 });
 
     const dcAntes = await page.evaluate(() => (window as unknown as { drarthurChart: { tokens: { g700: string } } }).drarthurChart.tokens.g700);
-    expect(dcAntes).toBe("#047857");
+    expect(dcAntes).toBe("#0a5a45");
 
     await voltarHomeEAlternarTema(page);
 
@@ -263,7 +262,7 @@ test.describe("7a.S.12 Task 2 — repaint dos charts", () => {
     // reobter `window.drarthurChart`. Já reflete o dark AQUI, mesmo sem
     // reentrar na tela do gráfico (a mutação é imediata, não lazy).
     const dcDepois = await page.evaluate(() => (window as unknown as { drarthurChart: { tokens: { g700: string } } }).drarthurChart.tokens.g700);
-    expect(dcDepois).toBe("#34d399");
+    expect(dcDepois).toBe("#5fd3a6");
 
     await page.goto("/#/raiox/chart");
     await expect(page.locator("#patrimonio-grafico canvas[data-zr-dom-id]")).toBeVisible({ timeout: 5_000 });
@@ -281,7 +280,7 @@ test.describe("7a.S.12 Task 2 — repaint dos charts", () => {
           }),
         { timeout: 5_000 },
       )
-      .toBe("#34d399");
+      .toBe("#5fd3a6");
   });
 });
 
@@ -354,22 +353,6 @@ test.describe("7a.S.12 Task 3 — teal-como-luz + contraste AA", () => {
     expect(escuro).toContain("inset");
   });
 
-  test("tab-bar-indicator ganha glow teal no dark", async ({ page }) => {
-    await autenticar(page);
-    const claro = await page.evaluate(() => {
-      const el = document.querySelector(".tab-bar-indicator");
-      return el ? getComputedStyle(el).boxShadow : "none";
-    });
-    expect(claro).toBe("none");
-
-    await page.locator("button.theme-toggle").click();
-    const escuro = await page.evaluate(() => {
-      const el = document.querySelector(".tab-bar-indicator");
-      return el ? getComputedStyle(el).boxShadow : "none";
-    });
-    expect(escuro).not.toBe("none");
-  });
-
   test("poster (#s-dy) ganha text-shadow teal no dark", async ({ page }) => {
     await autenticar(page);
     await page.goto("/#/proventos/dy");
@@ -386,7 +369,7 @@ test.describe("7a.S.12 Task 3 — teal-como-luz + contraste AA", () => {
     expect(escuro).not.toBe("none");
   });
 
-  test("seg.on (.escopo-toggle button.active) ganha tinta escura sobre o teal no dark", async ({ page }) => {
+  test("o segmentado ativo inverte nos dois temas: texto na cor do papel", async ({ page }) => {
     await autenticar(page);
     await page.goto("/#rentabilidade");
     await expect(page.locator(".tela-rentabilidade")).toBeVisible({ timeout: 10_000 });
@@ -394,7 +377,7 @@ test.describe("7a.S.12 Task 3 — teal-como-luz + contraste AA", () => {
     const claro = await page.evaluate(() =>
       getComputedStyle(document.querySelector(".escopo-toggle button.active") as Element).color,
     );
-    expect(claro).toBe("rgb(255, 255, 255)");
+    expect(claro).toBe("rgb(243, 239, 230)");
 
     await voltarHomeEAlternarTema(page);
     await page.goto("/#rentabilidade");
@@ -402,7 +385,7 @@ test.describe("7a.S.12 Task 3 — teal-como-luz + contraste AA", () => {
     const escuro = await page.evaluate(() =>
       getComputedStyle(document.querySelector(".escopo-toggle button.active") as Element).color,
     );
-    expect(escuro).toBe("rgb(4, 19, 12)");
+    expect(escuro).toBe("rgb(7, 16, 12)");
   });
 });
 

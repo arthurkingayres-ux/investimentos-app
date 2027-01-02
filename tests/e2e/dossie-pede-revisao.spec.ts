@@ -130,14 +130,14 @@ test.describe("7a.AD.2 — selo 'esta tese pede revisão'", () => {
     expect(ordem[ordem.length - 1]).toBe("dossie-pede-revisao");
   });
 
-  test("é uma frase a LER: --num-xs (13px), não a banda de 10px", async ({ page }) => {
+  test("é uma frase a LER: --num-xs (14px), não o piso de 12px", async ({ page }) => {
     // Regra documentada nesta tela (bloco 3 do CSS): 10px cai abaixo do piso
     // de legibilidade de corpo em mobile; a voz secundária vem da cor.
     await autenticar(page);
     await abrirDossie(page, "HGLG11");
     const px = await page.locator(SELO).evaluate(
       (el) => getComputedStyle(el).fontSize);
-    expect(px).toBe("13px");
+    expect(px).toBe("14px");
   });
 
   test("sem overflow a 320px", async ({ page }) => {

@@ -258,7 +258,8 @@ test("busca em voo durante o bloqueio: a resposta que chega depois não grava na
   await abrir(page, { semRota: true });
   await pediu;
   await irAoHoje(page);
-  await page.locator(".btn-bloquear").click();
+  await page.getByRole("button", { name: "Bloquear sessão" }).click();
+  await expect(page.locator(".pin-screen")).toBeVisible(); // o cadeado fecha (320 ms) e só então bloqueia
   soltar();
   // Dá tempo à resposta chegar e à decifra (PBKDF2) terminar.
   await page.waitForTimeout(3000);
@@ -286,7 +287,8 @@ test("bloquear a sessão apaga a reserva da memória", async ({ page }) => {
   await abrir(page);
   await expect(page.getByTestId("reserva-valor")).toHaveText(/R\$/, { timeout: 10_000 });
   await irAoHoje(page);
-  await page.locator(".btn-bloquear").click();
+  await page.getByRole("button", { name: "Bloquear sessão" }).click();
+  await expect(page.locator(".pin-screen")).toBeVisible(); // o cadeado fecha (320 ms) e só então bloqueia
   const claro = await page.evaluate(() => {
     const raiz = document.querySelector("[x-data]") as any;
     const dados = raiz && (window as any).Alpine ? (window as any).Alpine.$data(raiz) : null;

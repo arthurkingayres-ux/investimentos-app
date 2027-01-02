@@ -167,12 +167,16 @@ test("a 320 px a linha marcada não transborda", async ({ page }) => {
     const valor = e.querySelector(".ponte-pesou-valor")!.getBoundingClientRect();
     const tk = e.querySelector(".ponte-pesou-ticker > span")!.getBoundingClientRect();
     const etq = e.querySelector(".ponte-pesou-saiu")!.getBoundingClientRect();
-    return { sw: e.scrollWidth, cw: e.clientWidth, right: valor.right, tk, etq };
+    return { sw: e.scrollWidth, cw: e.clientWidth, right: valor.right, valorLeft: valor.left, tk, etq };
   });
   expect(m.sw).toBeLessThanOrEqual(m.cw);
-  // a etiqueta desce para baixo do ticker, alinhada à esquerda com ele (sem recuo)
-  expect(m.etq.top).toBeGreaterThanOrEqual(m.tk.bottom - 1);
-  expect(Math.abs(m.etq.left - m.tk.left)).toBeLessThanOrEqual(1);
+  // ao lado do ticker, sem tocar nele nem no valor; ou embaixo, alinhada com ele
+  if (m.etq.top < m.tk.bottom - 1) {
+    expect(m.etq.left).toBeGreaterThan(m.tk.right);
+    expect(m.etq.right).toBeLessThan(m.valorLeft);
+  } else {
+    expect(Math.abs(m.etq.left - m.tk.left)).toBeLessThanOrEqual(1);
+  }
   expect(m.right).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(errosPagina).toEqual([]);

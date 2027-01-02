@@ -46,7 +46,7 @@ async function expectEyebrowHeading(locator: import("@playwright/test").Locator,
     fontSize: getComputedStyle(el).fontSize,
   }));
   expect(info.tag).toBe("H1");
-  expect(info.fontSize).toBe("11px");
+  expect(info.fontSize).toBe("20px");
 }
 
 // 7a.CC: tela-membro não tem mais cabeçalho próprio visível. A voz de abertura
@@ -56,7 +56,7 @@ async function expectAberturaDeMembro(page: Page, tela: string, h1: string, grup
   const eyebrow = page.locator(".grupo-cab .eyebrow");
   await expect(eyebrow).toBeVisible();
   await expect(eyebrow).toHaveText(grupo);
-  expect(await eyebrow.evaluate((el) => getComputedStyle(el).fontSize)).toBe("11px");
+  expect(await eyebrow.evaluate((el) => getComputedStyle(el).fontSize)).toBe("20px");
   const titulo = page.locator(`${tela} h1`).first();
   await expect(titulo).toHaveText(h1);
   await expect(titulo).toHaveClass(/\bsr-only\b/);
@@ -72,24 +72,21 @@ test.describe("Tab bar por extenso (7a.S.4 Task 1)", () => {
     await expect(tabs).toHaveText(["Raio-X", "Retorno", "Carteira", "Análise", "Aportar"]);
   });
 
-  test("tab ativa é --accent (rgb(4, 120, 87)) + font-weight 700; inativa usa --faint + 600", async ({ page }) => {
+  test("tab ativa é a pílula de tinta cheia; inativa usa --suave, sem fundo", async ({ page }) => {
     await autenticar(page);
     const ativa = page.locator('.tab-bar a[data-tab="raiox"]');
     const inativa = page.locator('.tab-bar a[data-tab="retorno"]');
     const cs = await ativa.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { color: s.color, weight: s.fontWeight, size: s.fontSize };
+      return { color: s.color, fundo: s.backgroundColor, size: s.fontSize };
     });
-    expect(cs.color).toBe("rgb(4, 120, 87)");
-    expect(cs.weight).toBe("700");
-    expect(cs.size).toBe("10.5px");
+    expect(cs).toEqual({ color: "rgb(243, 239, 230)", fundo: "rgb(19, 33, 27)", size: "14px" });
 
     const csInativa = await inativa.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { color: s.color, weight: s.fontWeight };
+      return { color: s.color, fundo: s.backgroundColor };
     });
-    expect(csInativa.color).toBe("rgb(152, 158, 151)"); // --faint #989e97
-    expect(csInativa.weight).toBe("600");
+    expect(csInativa).toEqual({ color: "rgb(85, 98, 91)", fundo: "rgba(0, 0, 0, 0)" });
   });
 
   test("sem overflow horizontal a 320px (5 rótulos por extenso cabem)", async ({ page }) => {
@@ -136,7 +133,7 @@ test.describe("Voz única de abertura de tela — .eyebrow (7a.S.4 Task 2)", () 
     const eyebrow = header.locator(".eyebrow.eyebrow--accent");
     await expectEyebrowHeading(eyebrow, "HGLG11");
     const color = await eyebrow.evaluate((el) => getComputedStyle(el).color);
-    expect(color).toBe("rgb(4, 120, 87)");
+    expect(color).toBe("rgb(19, 33, 27)");
   });
 
   // 7a.CC: o Relatório virou tela-membro de Análise. Mantém o próprio

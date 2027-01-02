@@ -40,6 +40,6 @@ test.describe("Hotfix 2026-04-25", () => {
     await expect(dot).toBeVisible();
     const bg = await dot.evaluate((el) => getComputedStyle(el).backgroundColor);
     // --cat-acoes-br #047857 → rgb(4, 120, 87)
-    expect(bg).toMatch(/rgb\(4,\s*120,\s*87\)/);
+    expect(bg).toMatch(/rgb\(10,\s*90,\s*69\)/);
   });
 });

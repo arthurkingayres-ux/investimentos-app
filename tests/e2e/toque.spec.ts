@@ -22,8 +22,8 @@ async function autenticar(page: Page) {
   await expect(page.locator(".raiox")).toBeVisible({ timeout: 10_000 });
 }
 
-// Accent = var(--g-700) = #047857 = rgb(4, 120, 87)
-const ACCENT_RGB = "rgb(4, 120, 87)";
+// Accent = var(--g-700) = #0a5a45 = rgb(10, 90, 69)
+const ACCENT_RGB = "rgb(10, 90, 69)";
 
 test.describe("Toque — focus-visible unificado (7a.S.2 Task 1)", () => {
   test(".escopo-toggle button (em #rentabilidade) foca com outline accent 2px", async ({

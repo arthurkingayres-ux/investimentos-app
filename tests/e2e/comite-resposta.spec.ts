@@ -30,12 +30,12 @@ test.describe("Comitê: a resposta no item do acordeão da Proposta", () => {
     await abrirRodada(page, { resposta: resposta() });
     const cab = await bloco(page).locator(".comite-comparacao thead th.comite-col").allTextContents();
     expect(cab.map((t) => t.trim()).filter(Boolean)).toEqual(["Comitê", "Regra"]);
-    // Cada linha tem as duas colunas, nesta ordem, em mono.
+    // Cada linha tem as duas colunas, nesta ordem, na fonte do app.
     const linha = bloco(page).locator('.comite-linha[data-ticker="ZZAA3"]');
     await expect(linha.locator("td").nth(0)).toHaveText("R$ 2.400");
     await expect(linha.locator("td").nth(1)).toHaveText("R$ 1.100");
     const fonte = await linha.locator("td").nth(0).evaluate((el) => getComputedStyle(el).fontFamily);
-    expect(fonte).toMatch(/mono|Consolas|Menlo/i);
+    expect(fonte).not.toMatch(/mono|Consolas|Menlo/i);
     // Ativo só da regra e só do Comitê: forma (traço) e texto, não só cor.
     const soRegra = bloco(page).locator('.comite-linha[data-ticker="ZZDD"]');
     await expect(soRegra.locator("td").nth(0)).toHaveText("—");

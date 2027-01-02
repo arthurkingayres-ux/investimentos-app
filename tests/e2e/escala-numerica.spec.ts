@@ -35,12 +35,12 @@ test.describe("Escala numérica (7a.E.27)", () => {
     await autenticar(page);
     const esperado: Record<string, string> = {
       "--num-poster": "40px",
-      "--num-xl": "30px",
+      "--num-xl": "26px",
       "--num-lg": "20px",
       "--num-md": "16px",
-      "--num-sm": "15px",
-      "--num-xs": "13px",
-      "--num-2xs": "10px",
+      "--num-sm": "16px",
+      "--num-xs": "14px",
+      "--num-2xs": "12px",
     };
     for (const [token, px] of Object.entries(esperado)) {
       // resolve o rem→px medindo num probe com width:var(--num-*)
@@ -56,14 +56,14 @@ test.describe("Escala numérica (7a.E.27)", () => {
     }
   });
 
-  test(".aloca-cat__rs-valor usa --num-sm (15px), não o default herdado 16px", async ({
+  test(".aloca-cat__rs-valor usa --num-sm (16px)", async ({
     page,
   }) => {
     await autenticar(page);
     const vm = page.locator(".tela-alocacao .aloca-cat__rs-valor").first();
     await expect(vm).toBeVisible();
     const fs = await vm.evaluate((el) => getComputedStyle(el).fontSize);
-    expect(fs).toBe("15px");
+    expect(fs).toBe("16px");
   });
 
   test("valor de 7 dígitos no R$ da categoria não estoura #alocacao a 320px", async ({
@@ -114,10 +114,10 @@ test.describe("Escala numérica (7a.E.27)", () => {
       };
     });
     // 7a.BK.1: a sub-linha "x% de y% na cesta" saiu; o número da linha do
-    // ativo agrupado é o R$ ("faltam R$ 3,0 mil"), em --num-xs (13px).
-    expect(medido.ativoRs, ".aloca-ativo__rs deve usar --num-xs (13px)").toBe("13px");
-    expect(medido.qtySub, ".aporte-compra-qty-sub deve usar --num-2xs (10px)").toBe("10px");
-    expect(medido.ptVal, ".prov-total .pt-val deve usar --num-sm (15px)").toBe("15px");
-    expect(medido.yv, ".dy-row .yv deve usar --num-sm (15px)").toBe("15px");
+    // ativo agrupado é o R$ ("faltam R$ 3,0 mil"), em --num-xs (14px).
+    expect(medido.ativoRs, ".aloca-ativo__rs deve usar --num-xs (14px)").toBe("14px");
+    expect(medido.qtySub, ".aporte-compra-qty-sub deve usar --num-2xs (12px)").toBe("12px");
+    expect(medido.ptVal, ".prov-total .pt-val deve usar --num-sm (16px)").toBe("16px");
+    expect(medido.yv, ".dy-row .yv deve usar --num-sm (16px)").toBe("16px");
   });
 });

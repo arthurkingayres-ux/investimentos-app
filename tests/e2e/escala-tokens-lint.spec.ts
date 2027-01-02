@@ -52,10 +52,10 @@ test.describe("Escala numérica — lint da banda de 10px (follow-up 2026-07-10)
     ).toEqual([]);
   });
 
-  test("--num-2xs é declarado uma única vez, com 0.625rem (FONTE ÚNICA)", () => {
+  test("--num-2xs é declarado uma única vez, no piso de 12px (FONTE ÚNICA)", () => {
     const decls = CSS.split("\n").filter((l) => /^\s*--num-2xs\s*:/.test(l));
     expect(decls).toHaveLength(1);
-    expect(decls[0]).toMatch(/--num-2xs:\s*0\.625rem;/);
+    expect(decls[0]).toMatch(/--num-2xs:\s*var\(--t-12\);/);
   });
 
   test("infratores() pega as formas de escape do regex antigo e preserva os isentos (CSS sintético)", () => {

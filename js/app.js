@@ -535,10 +535,11 @@ function alocRsCurto(v) {
   const abs = Math.abs(v);
   const fmt = (n, casas) =>
     new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }).format(n);
-  if (Math.round(abs) < 1000) return "R$ " + fmt(Math.round(abs), 0);
+  const masc = window.discreto.mascarar;
+  if (Math.round(abs) < 1000) return masc("R$ " + fmt(Math.round(abs), 0));
   const mil1 = Math.round(abs / 100) / 10;
-  if (mil1 < 10) return "R$ " + fmt(mil1, 1) + " mil";
-  return "R$ " + fmt(Math.round(abs / 1000), 0) + " mil";
+  if (mil1 < 10) return masc("R$ " + fmt(mil1, 1) + " mil");
+  return masc("R$ " + fmt(Math.round(abs / 1000), 0) + " mil");
 }
 
 // Acordeão da categoria: ativos agrupados por estado (spec 7a.BK §3.4).
@@ -707,10 +708,7 @@ function rent2PontoPontos(p) {
 // Dinheiro inteiro, sem abreviar (Confiança nos números): "R$ 60.000".
 function rent2Dinheiro(v, moeda) {
   const inteiro = Math.round(v);
-  const s = new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: moeda === "USD" ? "USD" : "BRL",
-    minimumFractionDigits: 0, maximumFractionDigits: 0,
-  }).format(Math.abs(inteiro));
+  const s = window.formatMoeda(Math.abs(inteiro), moeda, 0);
   return inteiro < 0 ? `− ${s}` : s;
 }
 
@@ -2070,7 +2068,7 @@ document.addEventListener("alpine:init", () => {
     tema: "light",
     // 7a.S.5: hero de facetas — índice ativo (0..3) + labels estáticos (usados
     // tanto pelo eyebrow quanto pelo aria-label dos facet-dots). heroFacetHintGone
-    // reflete sessionStorage.heroFacetHintSeen (1×/sessão, como heroCountUpDone).
+    // reflete sessionStorage.heroFacetHintSeen (1×/sessão).
     heroFacetAtivo: 0,
     heroFacetHintGone: false,
     heroFacetLabels: [
@@ -2184,6 +2182,7 @@ document.addEventListener("alpine:init", () => {
     // `submitPin`. Resetado em `bloquear()` e no handler multi-tab (senão a
     // PRÓXIMA vez que a PIN screen montar já nasceria com opacity 0).
     pinDissolvendo: false,
+    cadeadoFechando: false,
     toast: { visible: false, mensagem: "", tom: "verde", timer: null },
     // Aviso de nova versão do app (shell): setado true pelo evento window
     // "sw:update-available" (js/sw-update.js). Dispensável na sessão
@@ -2330,10 +2329,6 @@ document.addEventListener("alpine:init", () => {
         history.replaceState(null, "", location.pathname + location.hash);
       }
       this.atualizarRota();
-      // 7a.I.6: posiciona indicator. A tab-bar só vira DOM quando fase virar
-      // 'raiox' (template x-if), então também observamos `fase`.
-      this.$nextTick(() => this.updateTabIndicator());
-      this.$watch("fase", () => this.$nextTick(() => this.updateTabIndicator()));
       // 7a.CC: o auto-resume deriva a rota ainda na tela de PIN, quando a
       // navegação não grava nada; ao destravar, registra a tela corrente.
       this.$watch("fase", (f) => {
@@ -2341,7 +2336,6 @@ document.addEventListener("alpine:init", () => {
         this._registrarNavegacao();
         this.$nextTick(() => this._ajustarFaixa());
       });
-      this.$watch("tab", () => this.$nextTick(() => this.updateTabIndicator()));
       // Resize debounce via rAF: teclado virtual mobile dispara dezenas de eventos
       // — coalesce em 1 update por frame evita layout thrashing.
       let resizeRaf = 0;
@@ -2349,7 +2343,6 @@ document.addEventListener("alpine:init", () => {
         if (resizeRaf) return;
         resizeRaf = requestAnimationFrame(() => {
           resizeRaf = 0;
-          this.updateTabIndicator();
           this._ajustarFaixa(); // 7a.CC: largura nova pode esconder a tela ativa
         });
       });
@@ -2380,20 +2373,12 @@ document.addEventListener("alpine:init", () => {
     _aplicarTema(tema) {
       document.documentElement.setAttribute("data-theme", tema);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", tema === "dark" ? "#03110a" : "#064e3b");
+      if (meta) meta.setAttribute("content", tema === "dark" ? "#07100c" : "#f3efe6");
     },
 
-    // Toggle ☽/☀ do topo do Raio-X. Flip + persist + reregister do tema
-    // ECharts (tokens frescos). NÃO re-hidrata chart nenhum aqui: o botão só
-    // existe dentro de `.raiox` (x-show="rota === ''"), então no instante do
-    // clique `this.rota` é SEMPRE "" — nenhuma tela de chart (rentabilidade/
-    // patrimônio/proventos) pode estar ativa ao mesmo tempo, por construção.
-    // hidratarRentabilidade/hidratarPatrimonio/hidratarProventos fazem
-    // dispose+init TODA vez que a rota é (re)visitada (atualizarRota chama
-    // incondicionalmente, mesmo se já era a rota atual) — então a próxima
-    // navegação à tela do chart já lê os tokens recém-reregistrados, sem
-    // flash de cor antiga (o chart nunca fica "vivo e desatualizado": ou não
-    // existe ainda, ou é reconstruído do zero a cada entrada na tela).
+    // Tema claro/plantão, no topo de toda tela (7a.DC.1). Flip + persist +
+    // tokens frescos no tema do ECharts; o gráfico da rota atual se redesenha
+    // com as cores novas (os outros se montam do zero ao entrar na tela).
     alternarTema() {
       const novo = this.tema === "dark" ? "light" : "dark";
       this.tema = novo;
@@ -2402,6 +2387,41 @@ document.addEventListener("alpine:init", () => {
       if (window.drarthurChart && typeof window.drarthurChart.reregister === "function") {
         window.drarthurChart.reregister();
       }
+      this._redesenharGrafico();
+    },
+
+    // 7a.DC.1 — modo discreto (js/format.js). O que passa por x-text se
+    // redesenha sozinho; aqui só o que é escrito à mão no DOM.
+    get discretoLigado() { return window.discreto.ligado; },
+    alternarDiscreto() {
+      window.discreto.alternar();
+      if (this.json) this._renderHeroFace(this.heroFacetAtivo, { instant: true });
+      this._redesenharGrafico();
+      if (this.rota === "aportar") this.$nextTick(() => this._aporteAnimarPlano(false));
+    },
+
+    // Redesenha o gráfico da tela aberta sem perder a janela nem a visão.
+    _redesenharGrafico() {
+      if (!this.json) return;
+      if (this.rota === "proventos") this.renderProventosGrafico();
+      if (this.rota === "patrimonio") this.hidratarPatrimonio();
+      if (this.rota !== "rentabilidade") return;
+      const { chave, iIni, iFim } = this.rent2;
+      this.hidratarRentabilidade();
+      const ctx = this._rentCtx;
+      if (chave || !ctx || !this.echartsRent) return;
+      // Período livre: a hidratação volta à janela padrão; repõe a dele.
+      this._rent2ViaBotao = true;
+      this.echartsRent.dispatchAction({ type: "dataZoom", startValue: iIni - 1 - ctx.off, endValue: iFim - ctx.off });
+    },
+
+    // 7a.DC.1 — o cadeado do topo: o desenho fecha e só então a sessão
+    // bloqueia. Movimento reduzido: direto. Segundo toque no meio é ignorado.
+    bloquearComCadeado() {
+      if (this.cadeadoFechando) return;
+      if (window.drarthurNav.motion.reduced) { this.bloquear(); return; }
+      this.cadeadoFechando = true;
+      setTimeout(() => this.bloquear(), window.drarthurNav.motion.cadeado);
     },
 
     // Aviso de nova versão — delega ao módulo dono do ciclo do SW
@@ -2642,67 +2662,9 @@ document.addEventListener("alpine:init", () => {
       this.tab = this.grupoDaRota(this.rota);
     },
 
-    tabIndex() {
-      // 7a.I.6: mapa tab → índice (0..4) usado pelo indicator slide.
-      // 7a.CC: a ordem é a dos GRUPOS (js/navegacao.js).
-      const i = this.GRUPOS.findIndex((g) => g.id === this.tab);
-      return i === -1 ? 0 : i;
-    },
-
-    updateTabIndicator() {
-      // 7a.I.6: posiciona .tab-bar-indicator via translateX baseado no índice.
-      // Grid 5 colunas iguais → cada tab = 20% do nav; indicator tem width 10%
-      // → para centralizá-lo: offset = índice*tabWidth + (tabWidth - indicatorWidth)/2.
-      const nav = document.querySelector(".tab-bar");
-      if (!nav) return;
-      const navWidth = nav.getBoundingClientRect().width;
-      if (navWidth === 0) return;
-      const tabWidth = navWidth / 5;
-      const indicatorWidth = navWidth * 0.10;
-      const x = this.tabIndex() * tabWidth + (tabWidth - indicatorWidth) / 2;
-      nav.style.setProperty("--tab-indicator-x", x + "px");
-    },
-
-    ativarCountUpHero(elParam, onDone) {
-      // 7a.I.6: dono exclusivo do textContent de #hero-patrimonio. Removido o
-      // x-text para não disputar com o RAF (Alpine re-renderiza no meio dos
-      // 700ms reverteria o frame intermediário para o valor final).
-      // 7a.S.5: aceita um elemento explícito (passado por _renderHeroFace,
-      // escopado ao nó recém-criado da faceta ativa). Isso evita uma corrida
-      // real: com o hero de facetas, o nó ANTIGO com o mesmo id só é removido
-      // 320ms depois (transição de saída) — se o usuário ciclar de volta pra
-      // faceta 0 dentro desse intervalo, document.getElementById encontraria
-      // o nó velho (1º em ordem no DOM) em vez do novo, e o RAF do 1º count-up
-      // (ainda em voo) continuaria escrevendo nele, revertendo o texto pro
-      // valor parcial. Passar o elemento explícito elimina a ambiguidade.
-      //
-      // CRB 7a.S.5: `onDone` opcional (chamado 1x, síncrono nos caminhos
-      // instantâneos/refresh, assíncrono no caminho RAF) — usado por
-      // _renderHeroFace para saber quando o count-up terminou e liberar o
-      // aria-busy do #hero-body. Todo caminho de saída chama onDone, inclusive
-      // os guards antecipados (senão o aria-busy travaria em "true").
-      const done = () => { if (onDone) onDone(); };
-      if (!this.json || !this.json.patrimonio) { done(); return; }
-      const target = this.json.patrimonio.total_brl;
-      if (typeof target !== "number" || !isFinite(target)) { done(); return; }
-      const el = elParam || document.getElementById("hero-patrimonio");
-      if (!el) { done(); return; }
-      // Refresh dentro da mesma sessão (heroCountUpDone=1) = valor final direto,
-      // sem animação. Primeira load por sessão = count-up 700ms via RAF.
-      // transitions.js carrega síncrono antes de app.js em index.html, então
-      // drarthurNav está sempre definido nesse ponto — sem fallback redundante.
-      if (sessionStorage.getItem("heroCountUpDone") === "1") {
-        el.textContent = window.formatBrl(target);
-        done();
-        return;
-      }
-      window.drarthurNav.applyCountUp(el, target, (n) => window.formatBrl(n), done);
-      sessionStorage.setItem("heroCountUpDone", "1");
-    },
-
     // ── Hero de facetas (7a.S.5) ────────────────────────────────────────
     // Conteúdo de #hero-body é gerido via DOM imperativo (mesmo racional de
-    // ativarCountUpHero: a transição de duas camadas .hero-face.out/.on —
+    // antes: a transição de duas camadas .hero-face.out/.on —
     // com remoção atrasada 320ms — não mapeia bem pra x-show/x-if do Alpine
     // sem arriscar nós duplicados/strict-mode). heroFacetAtivo (estado Alpine)
     // permanece a single source pros facet-dots (x-for reativo).
@@ -2762,7 +2724,7 @@ document.addEventListener("alpine:init", () => {
             (temPct ? "<span>(" + window.formatPct(f.deltaPct) + ")</span>" : "") +
             '<span class="texto">· 7d</span></div>'
           : "";
-        return '<p class="hero-valor" id="hero-patrimonio"></p>' + deltaHtml;
+        return '<p class="hero-valor" id="hero-patrimonio">' + window.formatBrl(f.valor) + "</p>" + deltaHtml;
       }
       if (f.tipo === "split") {
         const total = f.totalBrl || 0;
@@ -2820,9 +2782,6 @@ document.addEventListener("alpine:init", () => {
 
     // Troca a faceta ativa. opts.instant pula a transição (mount inicial);
     // caso contrário, respeita prefers-reduced-motion (drarthurNav.motion.reduced).
-    // Facet "big" sempre delega o número a ativarCountUpHero() — que já resolve
-    // sozinho "1ª vez anima, revisitas mostram valor final direto" via
-    // sessionStorage.heroCountUpDone (nunca reseta ao trocar de faceta).
     _renderHeroFace(idx, opts) {
       opts = opts || {};
       const dados = this._heroFacetsData();
@@ -2836,7 +2795,7 @@ document.addEventListener("alpine:init", () => {
       // (RAF/timeout) de uma troca ANTERIOR ainda em voo confere este número
       // antes de agir; se mudou, a troca foi superada e o settle é descartado
       // — evita que um callback tardio limpe o aria-busy no meio de uma
-      // transição mais nova (ver tentarLimparBusy abaixo).
+      // transição mais nova (ver marcarEntradaPronta abaixo).
       this._heroFaceGen = (this._heroFaceGen || 0) + 1;
       const gen = this._heroFaceGen;
 
@@ -2864,12 +2823,10 @@ document.addEventListener("alpine:init", () => {
       }
 
       const bodyEl = document.getElementById("hero-body");
-      // CRB 7a.S.5 (a11y): #hero-body é aria-live="polite" — sem isto, o SR
-      // lê ~42 frames parciais do count-up (RAF reescreve textContent) e,
-      // durante a transição de saída de 320ms, duas `.hero-face` coexistem
-      // no DOM. `aria-busy="true"` faz assistive tech ignorar a churn; só
-      // volta a "false" (tentarLimparBusy) quando a entrada assentar E — se
-      // for a faceta "big" — o count-up também tiver terminado.
+      // CRB 7a.S.5 (a11y): #hero-body é aria-live="polite" e, durante a
+      // transição de saída de 320ms, duas `.hero-face` coexistem no DOM.
+      // `aria-busy="true"` faz assistive tech ignorar a churn até a entrada
+      // assentar.
       if (bodyEl) bodyEl.setAttribute("aria-busy", "true");
 
       const eyebrowEl = document.getElementById("hero-eyebrow");
@@ -2914,18 +2871,11 @@ document.addEventListener("alpine:init", () => {
 
       // "Entrada pronta" = a face nova assentou visualmente (instantâneo, ou
       // 320ms após o double-RAF — mesma folga usada pra remoção do nó de
-      // saída, cobre a transição --d2 de opacity/transform). "Count-up
-      // pronto" só existe pra faceta "big"; as demais já nascem prontas.
-      let entradaPronta = false;
-      let countUpPronto = f.tipo !== "big";
-      const tentarLimparBusy = () => {
+      // saída, cobre a transição --d2 de opacity/transform).
+      const marcarEntradaPronta = () => {
         if (gen !== this._heroFaceGen) return; // troca superada — ignora
-        if (entradaPronta && countUpPronto && bodyEl) {
-          bodyEl.setAttribute("aria-busy", "false");
-        }
+        bodyEl.setAttribute("aria-busy", "false");
       };
-      const marcarEntradaPronta = () => { entradaPronta = true; tentarLimparBusy(); };
-      const marcarCountUpPronto = () => { countUpPronto = true; tentarLimparBusy(); };
 
       if (instant) {
         el.classList.add("on");
@@ -2943,13 +2893,6 @@ document.addEventListener("alpine:init", () => {
           });
         });
       }
-
-      if (f.tipo === "big") {
-        // Escopado ao nó recém-criado (não document.getElementById) — ver
-        // comentário em ativarCountUpHero sobre a corrida com o nó antigo
-        // ainda pendente de remoção (transição de saída, 320ms).
-        this.ativarCountUpHero(el.querySelector("#hero-patrimonio"), marcarCountUpPronto);
-      }
     },
 
     // x-init da `.raiox` — dispara 1× por transição de fase pin→raiox
@@ -2957,7 +2900,7 @@ document.addEventListener("alpine:init", () => {
     // Abertura" (7a.S.11): reveal em stagger de 4 grupos (eyebrow/hero/7d/
     // 1º bloco depois dos 7 dias) + breathe do delta pill ao fim, tocada só na 1ª vez da sessão
     // (flag aberturaFeita em sessionStorage — mesmo padrão de
-    // heroCountUpDone/heroFacetHintSeen). Reduced-motion ou sessão já servida
+    // heroFacetHintSeen). Reduced-motion ou sessão já servida
     // = sem efeito nenhum (grupos renderizam normais, sem classe alguma —
     // nunca ficam presos invisíveis).
     iniciarAbertura() {
@@ -2971,7 +2914,7 @@ document.addEventListener("alpine:init", () => {
       // roda/marca com fase raiox + home visível (rota===''): se a 1ª montagem
       // do raiox cair numa sub-rota (deep-link), NÃO roda off-screen — o trigger
       // em atualizarRota() dispara quando a home é 1º navegada. Flag SÍNCRONO no
-      // entry (como heroCountUpDone) mata a janela de double-fire (re-lock < 980ms).
+      // entry mata a janela de double-fire (re-lock < 980ms).
       if (this.fase !== "raiox" || this.rota !== "") return;
       marcarFeita();
       if (window.drarthurNav.motion.reduced) return;
@@ -3010,7 +2953,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     // x-init do #hero — mount inicial (faceta 0, instantâneo) + hidrata o
-    // flag do hint a partir do sessionStorage (mesmo padrão de heroCountUpDone).
+    // flag do hint a partir do sessionStorage.
     montarHeroFacetas() {
       try {
         this.heroFacetHintGone = sessionStorage.getItem("heroFacetHintSeen") === "1";
@@ -3164,10 +3107,7 @@ document.addEventListener("alpine:init", () => {
     formatQtyR7d(q) {
       if (q === null || q === undefined || Number.isNaN(q)) return "";
       const digits = Number.isInteger(q) ? 0 : Math.min(4, q.toString().split(".")[1]?.length || 0);
-      return new Intl.NumberFormat("pt-BR", {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      }).format(q);
+      return window.formatQtd(q, digits);
     },
 
     // 7a.BK.1: faixa de tolerância da categoria (spec 7a.BK §3.3). Delegam
@@ -3472,9 +3412,10 @@ document.addEventListener("alpine:init", () => {
       if (v == null || Number.isNaN(v)) return "—";
       const a = Math.abs(v), s = v < 0 ? "−" : "";
       const mil = Math.round(a / 1000);
-      if (mil >= 1000) return s + "R$ " + (a / 1_000_000).toFixed(1).replace(".", ",") + " mi";
-      if (mil >= 1) return s + "R$ " + mil + " mil";
-      return s + "R$ " + Math.round(a);
+      const masc = window.discreto.mascarar;
+      if (mil >= 1000) return s + masc("R$ " + (a / 1_000_000).toFixed(1).replace(".", ",") + " mi");
+      if (mil >= 1) return s + masc("R$ " + mil + " mil");
+      return s + masc("R$ " + Math.round(a));
     },
     // Δ com sinal explícito em TEXTO (+/−): a seta ▲/▼ é decorativa
     // (aria-hidden) e a cor nunca carrega a direção sozinha.
@@ -4863,8 +4804,8 @@ document.addEventListener("alpine:init", () => {
       const dc = window.drarthurChart;
       const formatBRL = (v) => {
         if (v == null) return "—";
-        if (v >= 1000) return "R$ " + (v / 1000).toFixed(0) + "k";
-        return "R$ " + Math.round(v);
+        return window.discreto.mascarar(
+          v >= 1000 ? "R$ " + (v / 1000).toFixed(0) + "k" : "R$ " + Math.round(v));
       };
 
       // 7a.S.3 Task 3: a última barra do array é sempre o bucket em curso
@@ -4996,7 +4937,7 @@ document.addEventListener("alpine:init", () => {
             maximumFractionDigits: 2,
           });
           const label = (entry.valor || 0) > 0
-            ? `${nome} de ${ano}, R$ ${valor}, toque para detalhar`
+            ? window.discreto.mascarar(`${nome} de ${ano}, R$ ${valor}, toque para detalhar`)
             : `${nome} de ${ano}, sem proventos, toque para detalhar`;
           return `<li><button type="button" data-idx="${idx}" aria-label="${label}">${nome}</button></li>`;
         })
@@ -5100,9 +5041,9 @@ document.addEventListener("alpine:init", () => {
     formatMoedaCampeao(valor, moeda) {
       if (valor == null) return "—";
       if (moeda === "USD") {
-        return new Intl.NumberFormat("en-US", {
+        return window.discreto.mascarar(new Intl.NumberFormat("en-US", {
           style: "currency", currency: "USD",
-        }).format(valor ?? 0);
+        }).format(valor ?? 0));
       }
       return window.formatBrl(valor);
     },
@@ -5336,7 +5277,7 @@ document.addEventListener("alpine:init", () => {
     // unidas por espaço — que é o que o navegador já fazia com quebra simples,
     // então relatório ANTIGO renderiza exatamente como antes.
     _blocosParaHtml(texto, porId) {
-      const normalizado = String(texto || "")
+      const normalizado = window.discreto.mascarar(String(texto || ""))
         .replace(/\r\n?/g, "\n")
         // Uma linha só com espaço/tab NÃO produz `\n\n` literal, então o split
         // abaixo a atravessaria e fundiria os dois blocos num parágrafo só.
@@ -5439,9 +5380,10 @@ document.addEventListener("alpine:init", () => {
       const formatBRL = (v) => {
         if (v == null) return "—";
         const a = Math.abs(v);
-        if (a >= 1_000_000) return "R$ " + (v / 1_000_000).toFixed(1) + "M";
-        if (a >= 1000) return "R$ " + Math.round(v / 1000) + "k";
-        return "R$ " + Math.round(v);
+        const masc = window.discreto.mascarar;
+        if (a >= 1_000_000) return masc("R$ " + (v / 1_000_000).toFixed(1) + "M");
+        if (a >= 1000) return masc("R$ " + Math.round(v / 1000) + "k");
+        return masc("R$ " + Math.round(v));
       };
 
       const dc = window.drarthurChart;
@@ -5948,11 +5890,7 @@ document.addEventListener("alpine:init", () => {
     // Currency pt-BR sem centavos — usado nos rótulos curtos (chips/apcap/
     // grifo do plano). Distinto de window.formatBrl (sempre 2 casas).
     aporteFmtBrl0(v) {
-      return new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-        maximumFractionDigits: 0,
-      }).format(v || 0);
+      return window.formatBrl(v || 0, 0);
     },
 
     // 7a.S.10: single source of truth do valor — os chips escrevem em
@@ -6126,6 +6064,7 @@ document.addEventListener("alpine:init", () => {
     // até a 7a.AU, que o estendeu com opcoes.mercado; os formatters seguem
     // espelhados).
     _aporteFormatarCotas(valor, fracionario) {
+      if (window.discreto.ligado) return "••• cotas";
       if (fracionario) {
         return (
           new Intl.NumberFormat("pt-BR", {
@@ -6141,7 +6080,7 @@ document.addEventListener("alpine:init", () => {
     // Coreografia aditiva (7a.S.10): stagger reveal dos .aporte-card (1x por
     // categoria, via data-cat-nome) + count-up de cotas (.aporte-compra-qty,
     // via data-cotas/data-cotas-frac). Dono exclusivo do textContent dos nós
-    // animados (mesmo racional de ativarCountUpHero — Alpine reatribui
+    // animados (o Alpine reatribui
     // aporteCategoriasRecebedoras inteiro a cada recálculo; um x-text
     // reativo nesses nós disputaria com o RAF e reverteria o frame no meio
     // da animação). `animar=false` (digitação) escreve o valor final direto
@@ -6174,6 +6113,10 @@ document.addEventListener("alpine:init", () => {
 
       const qtyEls = tela.querySelectorAll(".aporte-compra-qty");
       qtyEls.forEach((el) => {
+        if (window.discreto.ligado) {
+          el.textContent = this._aporteFormatarCotas(0, false);
+          return;
+        }
         const target = parseFloat(el.getAttribute("data-cotas"));
         if (!isFinite(target)) return;
         const fracionario = el.getAttribute("data-cotas-frac") === "1";
@@ -6440,6 +6383,7 @@ document.addEventListener("alpine:init", () => {
       // Lock manual: limpa sessão mas preserva rate-limit (pinBlockUntil/pinFails).
       // Invariante: atacante não escapa do bloqueio progressivo chamando bloquear().
       this.limparSessao();
+      this.cadeadoFechando = false;
       this.fase = "pin";
       this.json = null;
       this.pin = "";

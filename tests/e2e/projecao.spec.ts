@@ -126,27 +126,24 @@ test.describe("7a.AY.2 — a tela de um cenário", () => {
     expect(erros).toEqual([]);
   });
 
-  test("2. só três nós em fonte mono na tela, e são os três valores da frase-resposta", async ({ page }) => {
+  test("2. uma fonte só na tela: nenhum nó em mono, e os três valores estão na frase-resposta", async ({ page }) => {
     await autenticar(page);
     await abrirProjecao(page);
     await abrirContas(page);
     const r = await page.evaluate(() => {
-      const sonda = document.createElement("span");
-      sonda.style.fontFamily = "var(--mono)";
-      document.body.appendChild(sonda);
-      const mono = getComputedStyle(sonda).fontFamily;
-      sonda.remove();
       const comTexto = Array.from(document.querySelectorAll(".proj-ensaio *")).filter((el) => {
         const h = el as HTMLElement;
         return h.offsetParent !== null && Array.from(h.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim() !== "");
       });
-      const monos = comTexto.filter((el) => getComputedStyle(el).fontFamily === mono);
-      return { mono, total: comTexto.length, monos: monos.map((el) => ({ c: el.className, naResposta: !!el.closest(".proj-resposta") })) };
+      return {
+        total: comTexto.length,
+        fontes: Array.from(new Set(comTexto.map((el) => getComputedStyle(el).fontFamily))),
+        valores: document.querySelectorAll(".proj-resposta .proj-faixa").length,
+      };
     });
-    expect(r.mono).toMatch(/mono/i);                    // a sonda leu o token de verdade
+    expect(r.fontes.filter((f) => /mono/i.test(f))).toEqual([]);
     expect(r.total).toBeGreaterThan(60);                // sem nós a comparação passaria por vacuidade
-    expect(r.monos).toEqual([
-      { c: "proj-faixa", naResposta: true }, { c: "proj-faixa", naResposta: true }, { c: "proj-faixa", naResposta: true }]);
+    expect(r.valores).toBe(3);
   });
 
   test("3. tabela por classe: uma por classe, na ordem do payload, e real − desconto = líquido no que se lê", async ({ page }) => {
@@ -542,12 +539,12 @@ test.describe("7a.AY.2 — capítulos e conta", () => {
       expect(r.esp).toBeGreaterThan(0);                     // a sonda do espaço mediu algo
       // Trava independente (board PR #16): `sobra` e `bComA` vêm do mesmo layout,
       // e uma coluna que encolhesse moveria os dois juntos. A 800 px a largura da
-      // frase é a que o CSS DECLARA: main max-width 520 − 2 × 24 de padding −
-      // 2 × 20 da tela = 432 px. O valor é literal para não se derivar do layout,
+      // frase é a que o CSS DECLARA: main max-width 520 − 2 × 20 de
+      // margem = 480 px. O valor é literal para não se derivar do layout,
       // e a asserção é de IGUALDADE (board PR #16, iteração 2): um piso deixaria
       // a coluna alargar em silêncio e a folga medida deixaria de ser a do CSS.
-      if (w === 800) expect(Math.abs(r.subW - 432), "largura da linha da faixa a 800 px = 432 px " +
-        "(css/app.css: main max-width 520px e padding 1.5rem; .tela-detalhes padding 16px 20px). " +
+      if (w === 800) expect(Math.abs(r.subW - 480), "largura da linha da faixa a 800 px = 480 px " +
+        "(css/app.css: main max-width 520px e padding 0 20px; .tela-detalhes sem padding lateral). " +
         "Mudou o CSS? Atualize o literal. Mediu " + r.subW.toFixed(1)).toBeLessThanOrEqual(0.5);
       // O p90 fica na linha do p10 SE E SÓ SE couber; |sobra| < 1 px é empate de arredondamento.
       if (Math.abs(r.sobra) >= 1) expect(r.bComA, "sobra " + r.sobra.toFixed(1) + " px").toBe(r.sobra > 0);
@@ -555,9 +552,9 @@ test.describe("7a.AY.2 — capítulos e conta", () => {
       await page.evaluate(() => {
         const fs = (window as any).Alpine.$data(document.body).json.projecao.faixas;
         const f = fs[fs.length - 1];
-        f.p10 = 888_800_000; f.p90 = 999_900_000;
+        f.p10 = 8_888_888_800_000; f.p90 = 9_999_999_900_000;
       });
-      await expect(page.locator(".proj-resposta .proj-faixa").last()).toHaveText("R$ 999,9 mi");
+      await expect(page.locator(".proj-resposta .proj-faixa").last()).toHaveText("R$ 9999999,9 mi");
       const r2 = await linha();
       expect(r2.eComA).toBe(true);
       if (Math.abs(r2.sobra) >= 1) expect(r2.bComA, "sobra " + r2.sobra.toFixed(1) + " px").toBe(r2.sobra > 0);
@@ -609,7 +606,7 @@ test.describe("7a.AY.2 — capítulos e conta", () => {
       };
     });
     expect(r.tema).toBe("dark");
-    expect(r.g700).toBe("rgb(52, 211, 153)");
+    expect(r.g700).toBe("rgb(95, 211, 166)");
     expect(r.barraFaixa).toBe(r.g700);
     expect(r.aportes).toBe(r.g700);
     expect(r.ponto).toBe(r.ink);

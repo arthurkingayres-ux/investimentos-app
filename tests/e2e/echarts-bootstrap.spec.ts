@@ -45,7 +45,7 @@ test.describe("7a.E.19.1 — Bootstrap ECharts + tema 'drarthur'", () => {
     expect(result.hasMotion).toBe(true);
     expect(result.hasTooltipFmt).toBe(true);
     expect(result.hasTooltipBase).toBe(true);
-    expect(result.g700Color).toBe("#047857");
+    expect(result.g700Color).toBe("#0a5a45");
   });
 
   test("motion config zera com prefers-reduced-motion: reduce", async ({ page }) => {

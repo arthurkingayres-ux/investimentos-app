@@ -1,23 +1,79 @@
 // Formatters pt-BR (Intl nativo).
 
+// 7a.DC.1 — modo discreto: com ele ligado, valor em moeda vira "R$ ••••" e
+// quantidade de cotas vira "•••" ANTES de entrar na página (texto, aria-label,
+// rótulo de gráfico). Percentual, data e ticker não mudam. É discrição de tela,
+// não controle de segurança: o dado segue decifrado na memória.
+//
+// Uma porta só: todo formatador de moeda devolve `discreto.mascarar(texto)`.
+// `estado` vira reativo no alpine:init; como o formatador o lê, todo x-text que
+// formata dinheiro se redesenha sozinho ao alternar. A diretiva x-text também
+// passa por `mascarar`, para a prosa do payload (Relatório, Olho, dossiê).
+(() => {
+  const CHAVE = "discreto";
+  let salvo = false;
+  try { salvo = localStorage.getItem(CHAVE) === "1"; } catch (_) {}
+  let estado = { ligado: salvo };
+  const MOEDA = /(US\$|R\$|\$)\s?[-−+]?\d+(?:[.,]\d+)*(?:\s?(?:milhões|milhão|bilhões|bilhão|mil|mi|bi|k|M)(?![A-Za-zÀ-ÿ]))?/g;
+  const COTAS = /\d+(?:[.,]\d+)*(\s(?:cotas?)(?![A-Za-zÀ-ÿ]))/g;
+
+  window.discreto = {
+    get ligado() { return estado.ligado; },
+    alternar() {
+      estado.ligado = !estado.ligado;
+      try {
+        if (estado.ligado) localStorage.setItem(CHAVE, "1");
+        else localStorage.removeItem(CHAVE);
+      } catch (_) {}
+    },
+    mascarar(texto) {
+      if (!estado.ligado || typeof texto !== "string") return texto;
+      return texto
+        .replace(MOEDA, (_, simbolo) => (simbolo === "R$" ? "R$ ••••" : "US$ ••••"))
+        .replace(COTAS, "•••$1");
+    },
+  };
+
+  document.addEventListener("alpine:init", () => {
+    const Alpine = window.Alpine;
+    estado = Alpine.reactive(estado);
+    // Mesma x-text do Alpine, com a máscara no meio.
+    Alpine.directive("text", (el, { expression }, { effect, evaluateLater }) => {
+      const avaliar = evaluateLater(expression);
+      effect(() => avaliar((valor) => {
+        const texto = window.discreto.mascarar(valor);
+        Alpine.mutateDom(() => { el.textContent = texto; });
+      }));
+    });
+  });
+})();
+
+// Moeda em pt-BR, na moeda pedida, já com a máscara do modo discreto.
+window.formatMoeda = (n, moeda = "BRL", digits = 2) => window.discreto.mascarar(
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency", currency: moeda === "USD" ? "USD" : "BRL",
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }).format(n ?? 0));
+
+// Quantidade de cotas em pt-BR; "•••" no modo discreto.
+window.formatQtd = (n, min = 0, max = min) => (window.discreto.ligado ? "•••"
+  : new Intl.NumberFormat("pt-BR", { minimumFractionDigits: min, maximumFractionDigits: max }).format(n));
+
 // `digits` (default 2) fixa as casas decimais; o default reproduz a saída
 // de sempre (BRL já tem máximo de 2 casas). 7a.AV.2 pede 0 na tabela de aporte
 // da projeção. Nenhum chamador passa formatBrl sem parênteses (point-free),
 // então nenhum índice de .map() cai em `digits`.
-window.formatBrl = (n, digits = 2) => new Intl.NumberFormat("pt-BR", {
-  style: "currency", currency: "BRL",
-  minimumFractionDigits: digits, maximumFractionDigits: digits,
-}).format(n ?? 0);
+window.formatBrl = (n, digits = 2) => window.formatMoeda(n, "BRL", digits);
 
 // Igual a formatBrl mas com sinal explícito ("+R$ 920,00" / "−R$ 4.180,00").
 // Para o impacto de mercado (#raiox movers): o sinal carrega significado de
 // direção (somou vs tirou do patrimônio) e dá a leitura por leitor de tela
 // quando a seta ▲/▼ é decorativa (aria-hidden). signDisplay "exceptZero"
 // não prefixa o zero.
-window.formatBrlSigned = (n) => new Intl.NumberFormat("pt-BR", {
+window.formatBrlSigned = (n) => window.discreto.mascarar(new Intl.NumberFormat("pt-BR", {
   style: "currency", currency: "BRL", minimumFractionDigits: 2,
   signDisplay: "exceptZero",
-}).format(n ?? 0);
+}).format(n ?? 0));
 
 // Helper interno: aceita signDisplay como param para evitar duplicação
 // entre formatPct e formatPctSemSinal.

@@ -23,14 +23,14 @@ async function autenticar(page: Page) {
 }
 
 // Paleta refinada travada na Fase 7a.E.20 (decisão de brainstorming opção B).
-// 7a.M.1: 5ª categoria Renda Fixa BR (teal/cyan-700 #0e7490).
+// 7a.M.1: 5ª categoria Renda Fixa BR (teal/cyan-700 7a.DC.1: paleta nova).
 // Qualquer drift em :root vs ECharts vs .classe-dot deve ser PEGO por estes testes.
 const PALETA = {
-  catAcoesBr:    "#047857",
-  catEua:        "#1e6091",
-  catFii:        "#b8731f",
+  catAcoesBr:    "#0a5a45",
+  catEua:        "#1d4b77",
+  catFii:        "#a4611a",
   catCripto:     "#6d4ea8",
-  catRendaFixaBr: "#0e7490",
+  catRendaFixaBr: "#0d6778",
 };
 
 test.describe("7a.E.20.1 — Identidade visual (paleta de categorias)", () => {
@@ -111,8 +111,8 @@ test.describe("7a.E.20.1 — Identidade visual (paleta de categorias)", () => {
       };
     });
     // A fixture tem 2 categorias (Ações BR, EUA); ambas resolvem a paleta refinada.
-    expect(rgbs.acoesBr).toBe("rgb(4, 120, 87)");
-    expect(rgbs.eua).toBe("rgb(30, 96, 145)");
+    expect(rgbs.acoesBr).toBe("rgb(10, 90, 69)");
+    expect(rgbs.eua).toBe("rgb(29, 75, 119)");
   });
 
   // O teste abaixo verifica estrutura — `.flag` renderiza, e quando o backend

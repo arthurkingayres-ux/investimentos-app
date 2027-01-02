@@ -563,7 +563,7 @@ test.describe("7a.BQ.2 — regras de forma (spec §6.4)", () => {
 
   // Polimento de 20/12/2026: os toggles compartilhados (.escopo-toggle e
   // .moeda-toggle) caíam na fonte padrão do <button> (Arial), não na do app.
-  test("botões de escopo e de moeda herdam a fonte do texto (font: inherit), sem mudar tamanho nem peso", async ({ page }) => {
+  test("botões de escopo e de moeda herdam a fonte do texto (font: inherit), num tamanho só (14px)", async ({ page }) => {
     await autenticar(page);
     await abrir(page);
     const r = await page.evaluate(() => {
@@ -575,7 +575,7 @@ test.describe("7a.BQ.2 — regras de forma (spec §6.4)", () => {
     expect(r.bs.filter((b) => b.m === "moeda").length).toBeGreaterThan(0);
     for (const b of r.bs) {
       expect(b.f).toBe(r.corpo);
-      expect(b.s).toBe(b.m === "moeda" ? "13px" : "14px");
+      expect(b.s).toBe("14px");
       expect(["500", "600", "700"]).toContain(b.w);
     }
   });

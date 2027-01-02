@@ -106,7 +106,7 @@ test.describe("7a.BJ.2 — entrada pela faixa", () => {
 });
 
 test.describe("7a.BJ.2 — o salário de hoje", () => {
-  test("herói: frase, R$ X por mês (único mono da tela) e R$ Y por ano em reais de hoje", async ({ page }) => {
+  test("herói: frase, R$ X por mês (sem mono na tela) e R$ Y por ano em reais de hoje", async ({ page }) => {
     const erros = coletarErros(page);
     await autenticar(page);
     await abrirRenda(page);
@@ -119,7 +119,7 @@ test.describe("7a.BJ.2 — o salário de hoje", () => {
       Array.from(document.querySelectorAll(".tela-renda *"))
         .filter((el) => /mono/i.test(getComputedStyle(el).fontFamily) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || "").trim()))
         .map((el) => el.className));
-    expect(monos).toEqual(["renda-heroi"]);
+    expect(monos).toEqual([]);
     expect(erros).toEqual([]);
   });
 

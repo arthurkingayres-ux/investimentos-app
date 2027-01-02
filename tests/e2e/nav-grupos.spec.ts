@@ -252,8 +252,8 @@ test.describe("7a.CC.1 — faixa estável sem dado", () => {
 // Luminância relativa WCAG; fundos translúcidos compostos à mão, camada a
 // camada, no PIOR caso: o cabeçalho é translúcido (--tab-bg + blur), então o
 // que rola por baixo dele conta. Compõe sobre preto e sobre --g-900 (o hero
-// escuro) e devolve a MENOR razão: com a pílula opaca o que está por baixo
-// deixa de importar; se ela voltar a ser translúcida, o teste cai.
+// escuro) e devolve a MENOR razão: com o cabeçalho opaco o que está por
+// baixo deixa de importar; se ele voltar a ser translúcido, o teste cai.
 const CONTRASTE_PILULA = `(() => {
   const rgba = (s) => { const n = (s.match(/[\\d.]+/g) || []).map(Number); return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
   const sobre = (cima, baixo) => [0, 1, 2].map((i) => cima[i] * cima[3] + baixo[i] * (1 - cima[3])).concat(1);
@@ -270,16 +270,16 @@ const CONTRASTE_PILULA = `(() => {
     const l1 = lum(texto) + 0.05, l2 = lum(fundo) + 0.05;
     return Math.max(l1, l2) / Math.min(l1, l2);
   });
-  return { razao: Math.min(...razoes), temTinta: camadas.length > 0 || rgba(est.backgroundColor)[3] > 0 };
+  return { razao: Math.min(...razoes), ponto: getComputedStyle(item, "::before").width };
 })()`;
 
-test.describe("7a.CC.1 — contraste da pílula", () => {
+test.describe("7a.DC.1 — item ativo da faixa", () => {
   for (const tema of ["claro", "plantão"] as const) {
-    test(`texto ativo sobre a pílula fecha 4,5:1 no tema ${tema}, com qualquer coisa rolando por baixo`, async ({ page }) => {
+    test(`texto ativo fecha 4,5:1 no tema ${tema}, com qualquer coisa rolando por baixo`, async ({ page }) => {
       await entrar(page, "#rentabilidade", tema === "plantão" ? { tema: "dark" } : {});
       await expect(page.locator("html")).toHaveAttribute("data-theme", tema === "plantão" ? "dark" : "light");
-      const r = (await page.evaluate(CONTRASTE_PILULA)) as { razao: number; temTinta: boolean };
-      expect(r.temTinta, "a pílula precisa ter fundo").toBe(true);
+      const r = (await page.evaluate(CONTRASTE_PILULA)) as { razao: number; ponto: string };
+      expect(r.ponto, "o ativo se marca por forma: o ponto na frente do nome").toBe("7px");
       expect(r.razao).toBeGreaterThanOrEqual(4.5);
     });
   }

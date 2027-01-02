@@ -608,7 +608,7 @@ test.describe("7a.BD.2 — #rentabilidade como ponte", () => {
       return { pos: getComputedStyle(pos).color, g700: tok("--g-700") };
     });
     expect(cores.pos).toBe(cores.g700);
-    expect(cores.g700).toBe("rgb(52, 211, 153)");
+    expect(cores.g700).toBe("rgb(95, 211, 166)");
     const inlineHex = await page.locator(`${TELA} [style]`).evaluateAll((els) =>
       els.map((e) => e.getAttribute("style") || "").filter((s) => /#[0-9a-f]{3,8}\b|rgb\(/i.test(s)),
     );

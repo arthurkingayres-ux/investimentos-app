@@ -38,7 +38,7 @@ test.describe("Tela #alocacao unificada (7a.E.31)", () => {
     await autenticar(page);
     const eyebrow = page.locator(".grupo-cab .eyebrow");
     await expect(eyebrow).toHaveText("Carteira");
-    expect(await eyebrow.evaluate((el) => getComputedStyle(el).fontSize)).toBe("11px");
+    expect(await eyebrow.evaluate((el) => getComputedStyle(el).fontSize)).toBe("20px");
     const titulo = page.locator(".tela-alocacao > h1");
     await expect(titulo).toHaveText("Alocação");
     await expect(titulo).toHaveClass(/\bsr-only\b/);

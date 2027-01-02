@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#064e3b">
+  <meta name="theme-color" content="#f3efe6">
   <title>Carteira Arthur</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="icon" href="assets/favicon.ico">
-  <link rel="stylesheet" href="css/app.css?v=108">
+  <link rel="stylesheet" href="css/app.css?v=109">
   <script src="js/vendor/echarts.min.js?v=40"></script>
   <script src="js/echarts-theme.js?v=42"></script>
   <script src="js/crypto.js?v=64"></script>
-  <script src="js/format.js?v=46"></script>
-  <script src="js/transitions.js?v=41"></script>
+  <script src="js/format.js?v=47"></script>
+  <script src="js/transitions.js?v=42"></script>
   <script src="js/aportar.js?v=42"></script>
   <script src="js/comite.js?v=12"></script>
   <script src="js/olho.js?v=3"></script>
@@ -21,7 +21,7 @@
   <script src="js/conferencia.js?v=2"></script>
   <script src="js/retorno.js?v=2"></script>
   <script src="js/navegacao.js?v=10"></script>
-  <script src="js/app.js?v=114"></script>
+  <script src="js/app.js?v=115"></script>
   <script defer src="js/vendor/alpine.min.js?v=40"></script>
   <script src="js/sw-update.js?v=2"></script>
 </head>
@@ -35,21 +35,40 @@
     aria-live="polite"
     x-text="toast.mensagem"></div>
   <main :class="{ 'troca-segmento': trocaDeSegmento }">
-    <!-- 7a.CC — cabeçalho de grupo (spec 7a.CC §5.3): eyebrow do grupo e a
-         faixa com as telas dele, fixo no topo, só em tela-membro. Tela de push
-         não tem faixa (mantém o próprio .breadcrumb com "←"). -->
+    <!-- 7a.DC.1 — olho, tema e cadeado, à direita do título em toda tela da
+         sessão aberta. Um bloco só, fixo no topo e sem altura própria: assenta
+         sobre a linha do .grupo-cab ou a do .breadcrumb. -->
+    <template x-if="fase === 'raiox'">
+      <div class="topo-acoes" role="group" aria-label="Ações da sessão">
+        <button type="button" class="ico ico-discreto" @click="alternarDiscreto()"
+          :aria-pressed="discretoLigado ? 'true' : 'false'" aria-label="Modo discreto: esconder valores em dinheiro">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <g x-show="!discretoLigado"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g>
+            <path x-show="discretoLigado" d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+          </svg>
+        </button>
+        <!-- 7a.S.12: manual e persistido (localStorage "tema"), NUNCA prefers-color-scheme. -->
+        <button type="button" class="ico theme-toggle" @click="alternarTema()"
+          :aria-pressed="tema === 'dark' ? 'true' : 'false'" aria-label="Alternar tema (claro/plantão)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path x-show="tema !== 'dark'" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            <g x-show="tema === 'dark'"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+          </svg>
+        </button>
+        <button type="button" class="ico cadeado" :class="{ fechando: cadeadoFechando }"
+          @click="bloquearComCadeado()" aria-label="Bloquear sessão">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path class="cadeado__aberto" d="M8 11V7a4 4 0 0 1 7.8-1.2"/><path class="cadeado__fechado" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </button>
+      </div>
+    </template>
+
+    <!-- 7a.CC — cabeçalho de grupo (spec 7a.CC §5.3): nome do grupo e a faixa
+         com as telas dele, fixo no topo, só em tela-membro. Tela de push não
+         tem faixa (mantém o próprio .breadcrumb com o "voltar"). -->
     <template x-if="fase === 'raiox'">
       <header class="grupo-cab" x-show="grupoAtual" x-cloak>
         <div class="grupo-cab__linha">
           <p class="eyebrow" x-text="grupoAtual ? grupoAtual.rotulo : ''"></p>
-          <!-- 7a.S.12 — Modo Plantão: toggle ☽/☀ manual + persistido (localStorage
-               "tema"), NUNCA prefers-color-scheme. Glifo decorativo (aria-hidden);
-               o botão em si carrega o rótulo real via aria-label/aria-pressed.
-               7a.CC: só no Hoje, no canto da linha do eyebrow do grupo. -->
-          <button type="button" class="theme-toggle" @click="alternarTema()" x-show="rota === ''"
-            :aria-pressed="tema === 'dark'" aria-label="Alternar tema (claro/plantão)">
-            <span aria-hidden="true" x-text="tema === 'dark' ? '☀' : '☾'"></span>
-          </button>
         </div>
         <!-- 7a.CT.2: grupo de uma tela só (Carteira) não tem faixa, como a do ativo. -->
         <template x-if="grupoAtual && grupoAtual.telas.length > 1">
@@ -396,7 +415,7 @@
                   <div class="aporte-detalhes">
                     <span class="aporte-ticker" x-text="item.ticker"></span>
                     <span class="aporte-meta"
-                      x-text="item.quantidade + ' cota' + (item.quantidade === 1 ? '' : 's') + ' · ' + formatBrl(item.preco_unitario) + ' por unidade'">
+                      x-text="formatQtyR7d(item.quantidade) + ' cota' + (item.quantidade === 1 ? '' : 's') + ' · ' + formatBrl(item.preco_unitario) + ' por unidade'">
                     </span>
                   </div>
                   <span class="aporte-valor" x-text="formatBrl(item.valor_brl)"></span>
@@ -408,11 +427,6 @@
             <p class="aporte-vazio">Nenhum aporte por aqui ainda.</p>
           </template>
         </section>
-
-        <footer class="rodape">
-          <p>Fonte: <code>investimentos.db</code> · doc-trail auditável</p>
-          <button @click="bloquear" class="btn-bloquear" type="button">🔒 Bloquear sessão</button>
-        </footer>
       </section>
 
       <section class="tela-detalhes tela-rentabilidade" x-show="rota === 'rentabilidade'" x-transition:enter.opacity.duration.220ms x-cloak>
@@ -427,12 +441,12 @@
             data-escopo="Brasil" type="button"
             aria-label="Brasil"
             @click="selecionarEscopo('Brasil')"
-            :class="{ active: escopoAtivo === 'Brasil' }"><span aria-hidden="true">🇧🇷</span> Brasil</button>
+            :class="{ active: escopoAtivo === 'Brasil' }">Brasil</button>
           <button
             data-escopo="EUA" type="button"
             aria-label="EUA"
             @click="selecionarEscopo('EUA')"
-            :class="{ active: escopoAtivo === 'EUA' }"><span aria-hidden="true">🇺🇸</span> EUA</button>
+            :class="{ active: escopoAtivo === 'EUA' }">EUA</button>
         </div>
 
         <div class="moeda-toggle" role="tablist"
@@ -832,7 +846,7 @@
         x-transition:enter-end="push-at-rest"
         x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" x-text="tickerAtual"></h1>
         </header>
         <!-- 7a.CC.3 (spec §5.9): faixa do ativo, mesmo componente da faixa de
@@ -1782,7 +1796,7 @@
         x-transition:enter-end="push-at-rest"
         aria-labelledby="diag-h1" x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" id="diag-h1">Diagnóstico</h1>
         </header>
 
@@ -1800,9 +1814,9 @@
               <button type="button" data-diag-escopo="Total" @click="diagEscolherEscopo('Total')"
                       :class="{ active: diagEscopo === 'Total' }" :aria-pressed="diagEscopo === 'Total' ? 'true' : 'false'">Total</button>
               <button type="button" data-diag-escopo="Brasil" aria-label="Brasil" @click="diagEscolherEscopo('Brasil')"
-                      :class="{ active: diagEscopo === 'Brasil' }" :aria-pressed="diagEscopo === 'Brasil' ? 'true' : 'false'"><span aria-hidden="true">🇧🇷</span> Brasil</button>
+                      :class="{ active: diagEscopo === 'Brasil' }" :aria-pressed="diagEscopo === 'Brasil' ? 'true' : 'false'">Brasil</button>
               <button type="button" data-diag-escopo="EUA" aria-label="EUA" @click="diagEscolherEscopo('EUA')"
-                      :class="{ active: diagEscopo === 'EUA' }" :aria-pressed="diagEscopo === 'EUA' ? 'true' : 'false'"><span aria-hidden="true">🇺🇸</span> EUA</button>
+                      :class="{ active: diagEscopo === 'EUA' }" :aria-pressed="diagEscopo === 'EUA' ? 'true' : 'false'">EUA</button>
             </div>
             <div class="moeda-toggle diag-moedas" role="group" aria-label="Moeda" x-show="diagEscopo === 'EUA'">
               <button type="button" data-diag-moeda="BRL" @click="diagEscolherMoeda('BRL')"
@@ -1995,7 +2009,7 @@
         x-transition:enter-end="push-at-rest"
         aria-labelledby="pol-h1" x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" id="pol-h1">Diagnóstico</h1>
         </header>
 
@@ -2163,7 +2177,7 @@
         x-transition:enter-end="push-at-rest"
         aria-labelledby="sel-h1" x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" id="sel-h1">Diagnóstico</h1>
         </header>
 
@@ -2284,7 +2298,7 @@
         x-transition:enter-end="push-at-rest"
         aria-labelledby="apor-h1" x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" id="apor-h1">Diagnóstico</h1>
         </header>
 
@@ -2301,9 +2315,9 @@
               <button type="button" data-apor-escopo="Total" @click="aporEscolherEscopo('Total')"
                       :class="{ active: aporEscopo === 'Total' }" :aria-pressed="aporEscopo === 'Total' ? 'true' : 'false'">Total</button>
               <button type="button" data-apor-escopo="Brasil" aria-label="Brasil" @click="aporEscolherEscopo('Brasil')"
-                      :class="{ active: aporEscopo === 'Brasil' }" :aria-pressed="aporEscopo === 'Brasil' ? 'true' : 'false'"><span aria-hidden="true">🇧🇷</span> Brasil</button>
+                      :class="{ active: aporEscopo === 'Brasil' }" :aria-pressed="aporEscopo === 'Brasil' ? 'true' : 'false'">Brasil</button>
               <button type="button" data-apor-escopo="EUA" aria-label="EUA" @click="aporEscolherEscopo('EUA')"
-                      :class="{ active: aporEscopo === 'EUA' }" :aria-pressed="aporEscopo === 'EUA' ? 'true' : 'false'"><span aria-hidden="true">🇺🇸</span> EUA</button>
+                      :class="{ active: aporEscopo === 'EUA' }" :aria-pressed="aporEscopo === 'EUA' ? 'true' : 'false'">EUA</button>
             </div>
             <div class="moeda-toggle diag-moedas apor-moedas" role="group" aria-label="Moeda" x-show="aporEscopo === 'EUA'">
               <button type="button" data-apor-moeda="BRL" @click="aporEscolherMoeda('BRL')"
@@ -2406,7 +2420,7 @@
         x-transition:enter-end="push-at-rest"
         aria-labelledby="cons-h1" x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent" id="cons-h1">Diagnóstico</h1>
         </header>
 
@@ -2605,11 +2619,11 @@
           <button data-mercado="brasil" type="button" aria-label="Brasil"
             @click="selecionarAporteMercado('brasil')"
             role="tab" :aria-selected="aporteMercado === 'brasil'"
-            :class="{ active: aporteMercado === 'brasil' }"><span aria-hidden="true">🇧🇷</span> Brasil</button>
+            :class="{ active: aporteMercado === 'brasil' }">Brasil</button>
           <button data-mercado="eua" type="button" aria-label="Estados Unidos"
             @click="selecionarAporteMercado('eua')"
             role="tab" :aria-selected="aporteMercado === 'eua'"
-            :class="{ active: aporteMercado === 'eua' }"><span aria-hidden="true">🇺🇸</span> EUA</button>
+            :class="{ active: aporteMercado === 'eua' }">EUA</button>
         </div>
 
         <div class="aporte-input-block">
@@ -2619,6 +2633,7 @@
             type="text"
             inputmode="decimal"
             class="aporte-input"
+            :class="{ 'is-discreto': discretoLigado }"
             placeholder="R$ 0,00"
             x-model="aporteValor"
             @input.debounce.150ms="recalcularAporte()"
@@ -2685,7 +2700,7 @@
                          racional do #hero-patrimonio, ver ativarCountUpHero).
                          data-cotas/-frac carregam o valor final pro JS ler. -->
                     <span class="aporte-compra-qty"
-                          :data-cotas="row.cotas"
+                          :data-cotas="discretoLigado ? null : row.cotas"
                           :data-cotas-frac="row.cotasFormatadas.includes(',') ? 1 : 0"></span>
                     <span class="aporte-compra-qty-sub" x-text="row.valorFormatado"></span>
                   </span>
@@ -2766,7 +2781,7 @@
             <summary>Remessa e nota</summary>
             <div class="comite-campo">
               <label for="comite-remetido">Já remeti para a Avenue (US$)</label>
-              <input id="comite-remetido" class="comite-input" type="text" inputmode="decimal"
+              <input id="comite-remetido" class="comite-input" :class="{ 'is-discreto': discretoLigado }" type="text" inputmode="decimal"
                      autocomplete="off" placeholder="0" x-model="comiteRemetido"
                      :aria-invalid="comiteErroCampo ? 'true' : 'false'"
                      aria-describedby="comite-remetido-erro">
@@ -3290,7 +3305,7 @@
         x-transition:enter-end="push-at-rest"
         x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <!-- 7a.CC.3: o "←" e o ticker, como na Posição; o nome do segmento
                está na faixa (visível) e no h1 (para leitor de tela). -->
           <h1 class="eyebrow eyebrow--accent"><span class="sr-only">Tese de </span><span x-text="dossieTicker"></span></h1>
@@ -3423,7 +3438,7 @@
         x-transition:enter-end="push-at-rest"
         x-cloak>
         <header class="breadcrumb">
-          <button aria-label="Voltar" @click="voltar()" type="button">←</button>
+          <button aria-label="Voltar" @click="voltar()" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
           <h1 class="eyebrow eyebrow--accent"><span class="sr-only">Olho de </span><span x-text="dossieTicker"></span></h1>
         </header>
         <template x-if="segmentosDoAtivo(dossieTicker).length > 1">
@@ -3522,7 +3537,7 @@
                     <template x-if="olhoAlertasDe(dossieAtual.ticker).length">
                       <ol class="olho-lista">
                         <template x-for="a in olhoAlertasDe(dossieAtual.ticker)" :key="a.chave">
-                          <li class="olho-alerta" :data-grau="a.grau" :data-chave="a.chave" :aria-label="olhoRotuloAlerta(a)">
+                          <li class="olho-alerta" :data-grau="a.grau" :data-chave="a.chave" :aria-label="discreto.mascarar(olhoRotuloAlerta(a))">
                             <p class="olho-alerta__grau">
                               <span class="olho-glifo" aria-hidden="true" x-text="olhoGrau(a.grau).glifo"></span>
                               <span class="olho-alerta__rotulo" x-text="olhoGrau(a.grau).rotulo"></span>
@@ -3624,7 +3639,6 @@
 
     <template x-if="fase === 'raiox'">
       <nav class="tab-bar" role="navigation" aria-label="Navegação principal">
-        <span class="tab-bar-indicator" aria-hidden="true"></span>
         <!-- 7a.CC: os cinco grupos do mapa (js/navegacao.js). <a href> real
              para a 1ª tela do grupo; o toque leva à última tela visitada. -->
         <template x-for="g in GRUPOS" :key="g.id">

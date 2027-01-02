@@ -68,7 +68,7 @@ test.describe("Refresh 7a.S tokens (S.1 fundação)", () => {
     expect(vals.d3).toBe(".55s");
   });
 
-  test("--accent resolve ao teal âncora (#047857 = rgb(4, 120, 87))", async ({
+  test("--accent resolve ao verde da paleta (#0a5a45 = rgb(10, 90, 69))", async ({
     page,
   }) => {
     await autenticar(page);
@@ -80,7 +80,7 @@ test.describe("Refresh 7a.S tokens (S.1 fundação)", () => {
       probe.remove();
       return c;
     });
-    expect(color).toBe("rgb(4, 120, 87)");
+    expect(color).toBe("rgb(10, 90, 69)");
   });
 
   test("tokens semânticos LIGHT resolvem; hero-glow/card-topline transparentes", async ({
@@ -115,7 +115,7 @@ test.describe("Refresh 7a.S tokens (S.1 fundação)", () => {
 });
 
 test.describe("Refresh 7a.S componentes (S.1 — inertes)", () => {
-  test(".eyebrow: 11px/800/.2em uppercase cor --faint", async ({ page }) => {
+  test(".eyebrow: 14px/600, sem versal nem espaçamento", async ({ page }) => {
     await autenticar(page);
     const cs = await page.evaluate(() => {
       const el = document.createElement("span");
@@ -132,10 +132,10 @@ test.describe("Refresh 7a.S componentes (S.1 — inertes)", () => {
       el.remove();
       return out;
     });
-    expect(cs.fontSize).toBe("11px");
-    expect(cs.fontWeight).toBe("800");
-    expect(cs.letterSpacing).toBe("2.2px"); // .2em × 11px
-    expect(cs.textTransform).toBe("uppercase");
+    expect(cs.fontSize).toBe("14px");
+    expect(cs.fontWeight).toBe("600");
+    expect(cs.letterSpacing).toBe("normal");
+    expect(cs.textTransform).toBe("none");
   });
 
   test(".grifo: border-left 3px solid accent + radius 0/14px (assinatura)", async ({
@@ -159,7 +159,7 @@ test.describe("Refresh 7a.S componentes (S.1 — inertes)", () => {
     });
     expect(cs.blw).toBe("3px");
     expect(cs.bls).toBe("solid");
-    expect(cs.blc).toBe("rgb(4, 120, 87)"); // --accent → --g-700
+    expect(cs.blc).toBe("rgb(10, 90, 69)"); // --accent → --g-700
     expect(cs.rtl).toBe("0px");
     expect(cs.rtr).toBe("14px");
   });

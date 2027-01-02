@@ -293,7 +293,8 @@ test("bloquear a sessão apaga a conferência da memória e da tela", async ({ p
   await abrir(page);
   await expect(page.getByTestId("conferencia")).toBeVisible({ timeout: 10_000 });
   await irAoHoje(page);
-  await page.locator(".btn-bloquear").click();
+  await page.getByRole("button", { name: "Bloquear sessão" }).click();
+  await expect(page.locator(".pin-screen")).toBeVisible(); // o cadeado fecha (320 ms) e só então bloqueia
   expect(await dadosAlpine(page)).toBeNull();
   await expect(page.getByTestId("conferencia")).toHaveCount(0);
 });
@@ -312,7 +313,8 @@ test("busca em voo durante o bloqueio: a resposta que chega depois não grava na
   await abrir(page, { semRota: true });
   await pediu;
   await irAoHoje(page);
-  await page.locator(".btn-bloquear").click();
+  await page.getByRole("button", { name: "Bloquear sessão" }).click();
+  await expect(page.locator(".pin-screen")).toBeVisible(); // o cadeado fecha (320 ms) e só então bloqueia
   soltar();
   // A busca de antes do bloqueio termina (a resposta chegou e foi descartada).
   await conferenciaResolvida(page);
@@ -409,7 +411,8 @@ test("leitura incompleta: bloquear a sessão tira o aviso da tela", async ({ pag
   await abrir(page, { payload: incompleto() });
   await expect(page.getByTestId("conferencia-incompleta")).toBeVisible({ timeout: 10_000 });
   await irAoHoje(page);
-  await page.locator(".btn-bloquear").click();
+  await page.getByRole("button", { name: "Bloquear sessão" }).click();
+  await expect(page.locator(".pin-screen")).toBeVisible(); // o cadeado fecha (320 ms) e só então bloqueia
   await expect(page.getByTestId("conferencia-incompleta")).toHaveCount(0);
 });
 

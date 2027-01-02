@@ -85,7 +85,7 @@ test.describe("#alocacao unificada — grupos por estado + identidade (7a.E.31 /
     await expect(linha.locator(".aloca-ativo__rs")).toHaveText(/^sobram R\$ /);
     const cor = await linha.locator(".aloca-ativo__rs").evaluate((el) => getComputedStyle(el).color);
     // --sem-down-texto #8f5b16 → rgb(143, 91, 22) (o --cat-fii puro, #b8731f, dá 3,3:1)
-    expect(cor).toMatch(/rgb\(143,\s*91,\s*22\)/);
+    expect(cor).toMatch(/rgb\(125,\s*77,\s*15\)/);
   });
 
   // 7a.E.28 / 7a.BK.1 — pick em quarentena (KNIP11 na fixture) vai para "Sem

@@ -130,7 +130,7 @@ test.describe("7a.S.7b — #proventos: topo reformado (linha-razão + chamada DY
 });
 
 test.describe("7a.S.6 — ênfase app-wide do segmented-control (Proventos)", () => {
-  test("o toggle ativo do #proventos ganha a ênfase (peso 700 + anel accent-soft)", async ({
+  test("o toggle ativo do #proventos é a pílula de tinta cheia", async ({
     page,
   }) => {
     // O .escopo-toggle é compartilhado rentabilidade↔proventos; a ênfase 7a.S.6
@@ -144,9 +144,8 @@ test.describe("7a.S.6 — ênfase app-wide do segmented-control (Proventos)", ()
     await expect(ativo).toBeVisible();
     const cs = await ativo.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { fontWeight: s.fontWeight, boxShadow: s.boxShadow };
+      return { cor: s.color, fundo: s.backgroundColor };
     });
-    expect(cs.fontWeight).toBe("700");
-    expect(cs.boxShadow).not.toBe("none");
+    expect(cs).toEqual({ cor: "rgb(243, 239, 230)", fundo: "rgb(19, 33, 27)" });
   });
 });
