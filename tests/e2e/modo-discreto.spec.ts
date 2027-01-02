@@ -22,9 +22,25 @@ async function vazamentos(page: Page): Promise<string[]> {
     }
     return out;
   });
-  return textos
+  // Os valores do próprio payload, crus ou formatados, com ou sem o símbolo de
+  // moeda: o ECharts escrevia 123456.78 no aria-label. Ano (1900 a 2100) fica fora,
+  // e também 5.000 e 10.000: botões do aporte e "10.000 trajetórias", cópia estática.
+  const crus = await page.evaluate(() => {
+    const nums = new Set<number>();
+    const anda = (v: unknown): void => {
+      if (typeof v === "number") { const n = Math.abs(v); if (n >= 1000 && n !== 5000 && n !== 10000 && !(Number.isInteger(n) && n >= 1900 && n <= 2100)) nums.add(n); }
+      else if (v && typeof v === "object") Object.values(v).forEach(anda);
+    };
+    anda((window as any).Alpine.$data(document.querySelector("main")).json);
+    return [...nums];
+  });
+  expect(crus.length, "a varredura tem de achar valores no payload").toBeGreaterThan(20);
+  const formas = new Set(crus.flatMap((n) => [String(n), n.toFixed(2), n.toFixed(0),
+    n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), n.toLocaleString("pt-BR", { maximumFractionDigits: 0 })]).filter((s) => !/^(?:19|20)\d\d$/.test(s)));
+  const soltos = textos.filter((t) => (t.match(/\d[\d.,]*\d/g) || []).some((x) => formas.has(x)));
+  return [...textos
     .map((t) => ESTATICO.reduce((s, r) => s.replace(r, ""), t))
-    .filter((t) => DINHEIRO.test(t) || /\d[\d.,]*\s+cotas?\b/.test(t))
+    .filter((t) => DINHEIRO.test(t) || /\d[\d.,]*\s+cotas?\b/.test(t)), ...soltos]
     .map((t) => t.trim().slice(0, 120));
 }
 
@@ -143,4 +159,25 @@ test("Histórico mantém a janela arrastada, e a ponte a linha tocada, ao tocar 
     await expect.poll(() => dado("!!d.echartsRent && !d.echartsRent.velho")).toBe(true);
     await expect.poll(sel).toBe(outra);
   }
+});
+
+test("Proventos mensal: gráfico e lista de meses não trazem valor", async ({ page }) => {
+  await abrirSessao(page, { discreto: true });
+  await abrirTela(page, TELAS.find((x) => x.nome === "proventos")!);
+  await page.getByRole("tab", { name: "Mensal (12m)" }).click();
+  await expect(page.locator("#proventosMesesA11y button")).toHaveCount(12);
+  await expect(page.locator("#proventos-grafico")).toHaveAttribute("aria-label", "Evolução de proventos");
+  expect(await vazamentos(page)).toEqual([]);
+});
+
+test("ligar em outra tela também limpa o que ficou escrito nas telas escondidas", async ({ page }) => {
+  await abrirSessao(page);
+  await abrirTela(page, TELAS.find((x) => x.nome === "proventos")!);
+  await page.getByRole("tab", { name: "Mensal (12m)" }).click();
+  await expect(page.locator("#proventosMesesA11y button")).toHaveCount(12);
+  for (const nome of ["historico", "rentabilidade", "aportar", "reserva"]) await abrirTela(page, TELAS.find((x) => x.nome === nome)!);
+  expect((await vazamentos(page)).length, "controle positivo").toBeGreaterThan(2);
+  await page.getByRole("button", { name: /^Modo discreto/ }).click();
+  await expect.poll(() => vazamentos(page)).toEqual([]);
+  for (const q of await page.locator(".aporte-compra-qty").allTextContents()) expect(q).not.toMatch(/\d/);
 });

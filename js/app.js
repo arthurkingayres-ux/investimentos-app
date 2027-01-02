@@ -2398,7 +2398,12 @@ document.addEventListener("alpine:init", () => {
       window.discreto.alternar();
       if (this.json) this._renderHeroFace(this.heroFacetAtivo, { instant: true });
       this._redesenharGrafico();
-      if (this.rota === "aportar") this.$nextTick(() => this._aporteAnimarPlano(false));
+      // As telas escondidas seguem no DOM: o gráfico delas sai (a tela o refaz
+      // ao abrir) e o que foi escrito à mão é reescrito.
+      if (this.rota !== "proventos") { this._descartarProv(); this._renderCompanionMesesA11y(); }
+      if (this.rota !== "patrimonio") this._descartarPatr();
+      if (this.rota !== "rentabilidade") this._descartarRent();
+      this.$nextTick(() => this._aporteAnimarPlano(false));
     },
 
     // Redesenha o gráfico da tela aberta sem perder a janela nem a visão.
@@ -4867,7 +4872,9 @@ document.addEventListener("alpine:init", () => {
           barWidth: "60%",
           itemStyle: { color: dc.tokens.g700 },
         }],
-        aria: { enabled: true },
+        // Sem a descrição automática: ela grava os valores crus no aria-label do
+        // contêiner (furando o modo discreto) e em inglês. Fica o rótulo do HTML.
+        aria: { enabled: false },
       };
       Object.assign(option, dc.motionConfig);
 
@@ -5442,7 +5449,9 @@ document.addEventListener("alpine:init", () => {
             lineStyle: { type: [6, 4], width: 1.8 }, showSymbol: false,
           },
         ],
-        aria: { enabled: true },
+        // Sem a descrição automática: ela grava os valores crus no aria-label do
+        // contêiner (furando o modo discreto) e em inglês. Fica o rótulo do HTML.
+        aria: { enabled: false },
       };
       Object.assign(option, dc.motionConfig);
 
