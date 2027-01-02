@@ -1342,6 +1342,7 @@ h1 {
   background: var(--tinta);
   color: var(--papel);
 }
+.rent2-janela, .diag-janela { padding: 0 10px; } /* os quatro períodos numa linha a 375px */
 .rent2-janela[aria-disabled="true"], .diag-janela[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) {
   .escopo-toggle button, .moeda-toggle button, .rent2-janela, .diag-janela {

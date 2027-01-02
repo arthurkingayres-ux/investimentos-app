@@ -85,3 +85,12 @@ test("todo par de texto e fundo da linguagem fecha 4,5:1 nos dois temas", async 
   await page.locator("button.theme-toggle").click();
   expect(await medir()).toEqual([]);
 });
+
+test("os quatro períodos da Rentabilidade cabem numa linha a 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await abrirSessao(page);
+  await abrirTela(page, TELAS.find((x) => x.nome === "rentabilidade")!);
+  const topos = await page.locator(".rent2-janela").evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top)));
+  expect(topos).toHaveLength(4);
+  expect(new Set(topos).size).toBe(1);
+});
