@@ -44,7 +44,7 @@ const PISO = [
   "js/vendor/**",
   // infraestrutura de teste
   "tests/_headers.mjs", "tests/worker/**", "tests/fixtures/**", "tests/screenshots/**",
-  "tests/e2e/*-comum.ts", "tests/e2e/esperar-resume.ts",
+  "tests/e2e/*-comum.ts", "tests/e2e/esperar-resume.ts", "tests/e2e/paridade-numeros.spec.ts",
   // testes de guarda e baterias do que está reservado acima
   ...em("tests/e2e/", [
     "csp", "fixtures-rastreados", "worker-config", "lock-higiene", "cache-bust", "job-timeout",
