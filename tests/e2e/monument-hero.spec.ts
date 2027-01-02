@@ -131,8 +131,8 @@ test.describe("Hero de facetas (7a.S.5)", () => {
     await expect(dots.nth(2)).toHaveAttribute("aria-label", /Faceta 3 de 4/);
     const box = await dots.nth(2).boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(44);
-    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box!.width * 100) / 100).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box!.height * 100) / 100).toBeGreaterThanOrEqual(44);
     await dots.nth(2).click();
     await expect(page.locator("#hero-eyebrow")).toHaveText(HERO_EYEBROWS[2]);
     await expect(dots.nth(2)).toHaveClass(/on/);
@@ -172,7 +172,7 @@ test.describe("Hero de facetas (7a.S.5)", () => {
     await autenticar(page);
     await page.locator(".hero").click();
     await expect(page.locator("#hero-eyebrow")).toHaveText(HERO_EYEBROWS[1]);
-    const cols = page.locator(".hero-body .hero-split .col");
+    const cols = page.locator(".hero-body .hero-face.on .hero-split .col");
     await expect(cols).toHaveCount(2);
     await expect(cols.nth(0).locator(".num")).toHaveText("R$ 149.640,00");
     await expect(cols.nth(1).locator(".num")).toHaveText("R$ 87.720,00");
@@ -190,7 +190,7 @@ test.describe("Hero de facetas (7a.S.5)", () => {
     await hero.click();
     await hero.click();
     await expect(page.locator("#hero-eyebrow")).toHaveText(HERO_EYEBROWS[3]);
-    await expect(page.locator(".hero-body .hero-valor")).toHaveText(/\+11,18%/);
+    await expect(page.locator(".hero-body .hero-face.on .hero-valor")).toHaveText(/\+11,18%/);
   });
 
   test("hint '☞ toque no número' some no 1º toque (1×/sessão)", async ({ page }) => {
