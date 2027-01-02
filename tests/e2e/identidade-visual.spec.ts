@@ -28,7 +28,7 @@ async function autenticar(page: Page) {
 const PALETA = {
   catAcoesBr:    "#0a5a45",
   catEua:        "#1d4b77",
-  catFii:        "#a4611a",
+  catFii:        "#9c5b17",
   catCripto:     "#6d4ea8",
   catRendaFixaBr: "#0d6778",
 };

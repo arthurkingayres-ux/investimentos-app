@@ -59,3 +59,29 @@ test("nenhuma animação infinita no CSS", async ({ page }) => {
   const css = await (await page.request.get("/css/app.css")).text();
   expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\binfinite\b/);
 });
+
+test("todo par de texto e fundo da linguagem fecha 4,5:1 nos dois temas", async ({ page }) => {
+  await abrirSessao(page);
+  const medir = () => page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const lum = (v: string) => {
+      const h = cs.getPropertyValue(v).trim();
+      if (!/^#[0-9a-f]{6}$/i.test(h)) throw new Error(`${v} = "${h}"`);
+      return [[0.2126, 1], [0.7152, 3], [0.0722, 5]].reduce((s, [k, i]) => {
+        const c = parseInt(h.slice(i, i + 2), 16) / 255;
+        return s + k * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+    };
+    const pares: [string, string][] = [];
+    for (const t of ["--tinta", "--suave", "--sobe", "--desce", "--ambar"]) for (const f of ["--papel", "--papel-2"]) pares.push([t, f]);
+    for (const f of ["--eua", "--br", "--fii", "--rf"]) pares.push(["--sobre", f]);
+    for (const t of ["--sobe", "--desce", "--ambar"]) pares.push([t, t + "-f"]);
+    return pares.map(([a, b]) => {
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return { par: `${a} sobre ${b}`, razao: (x + 0.05) / (y + 0.05) };
+    }).filter((p) => p.razao < 4.5);
+  });
+  expect(await medir()).toEqual([]);
+  await page.locator("button.theme-toggle").click();
+  expect(await medir()).toEqual([]);
+});

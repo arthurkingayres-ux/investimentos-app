@@ -11,8 +11,8 @@ const F = (n: string) => fs.readFileSync(path.join(__dirname, "../fixtures/" + n
 const MAPA: Record<string, string> = JSON.parse(F("dossies_map.test.json"));
 const AGORA = "2026-08-20T15:00:00Z";
 
-// `tela` é o seletor da seção; `antes` prepara a tela (abre acordeão, digita).
-export type Tela = { nome: string; hash: string; tela: string; pronto?: string; antes?: (page: Page) => Promise<void> };
+// `portfolio` troca a fixture da carteira; `tela` é o seletor da seção; `antes` prepara a tela (abre acordeão, digita).
+export type Tela = { nome: string; hash: string; tela: string; pronto?: string; portfolio?: string; antes?: (page: Page) => Promise<void> };
 
 const abrirAcordeoes = (sel: string) => async (page: Page) => {
   for (const b of await page.locator(sel).all()) {
@@ -48,12 +48,32 @@ export const TELAS: Tela[] = [
   },
 ];
 
-export async function abrirSessao(page: Page, o: { discreto?: boolean; tema?: "dark" } = {}) {
+// Telas de apoio só da paridade: variações que a lista principal não abre.
+const faceta = (n: number) => async (page: Page) => {
+  for (let i = 0; i < n; i++) { await page.locator("#hero").click(); await page.waitForTimeout(500); }
+};
+export const VARIACOES: Tela[] = [
+  { nome: "hoje-divisao", hash: "#", tela: ".raiox", antes: faceta(1) },
+  { nome: "hoje-7-dias", hash: "#", tela: ".raiox", antes: faceta(2) },
+  { nome: "hoje-origem", hash: "#", tela: ".raiox", antes: faceta(3) },
+  {
+    nome: "rentabilidade-eua-usd", hash: "#rentabilidade", tela: ".tela-rentabilidade", pronto: '[data-testid="ponte"]',
+    antes: async (page) => {
+      await page.locator(".tela-rentabilidade .escopo-toggle button", { hasText: "EUA" }).click();
+      await page.locator(".tela-rentabilidade .moeda-toggle button", { hasText: "USD" }).click();
+    },
+  },
+  { nome: "diag-aportes-completo", hash: "#/raiox/diagnostico/aportes", tela: ".tela-diag-aportes", pronto: ".diag-ler", portfolio: "portfolio_selecao_aportes" },
+  { nome: "diagnostico-completo", hash: "#/raiox/diagnostico", tela: ".tela-diag-indice", portfolio: "portfolio_selecao_aportes" },
+  { nome: "diag-selecao-completo", hash: "#/raiox/diagnostico/selecao", tela: ".tela-diag-selecao", pronto: ".diag-ler", portfolio: "portfolio_selecao_aportes" },
+];
+
+export async function abrirSessao(page: Page, o: { discreto?: boolean; tema?: "dark"; portfolio?: string } = {}) {
   await page.clock.setFixedTime(new Date(AGORA));
   const txt = (r: any, body: string, status = 200) => r.fulfill({ status, body, contentType: "text/plain" });
   await page.route("**/*.json.enc*", (r) => {
     const nome = r.request().url().split("/").pop()!.split("?")[0];
-    if (nome === "portfolio.json.enc") return txt(r, F("portfolio.test.json.enc"));
+    if (nome === "portfolio.json.enc") return txt(r, F(`${o.portfolio ?? "portfolio"}.test.json.enc`));
     if (nome === "relatorios_index.json.enc") return txt(r, F("relatorios_index.test.json.enc"));
     if (nome === "dossies_index.json.enc") return txt(r, F("dossies_index.test.json.enc"));
     if (nome.startsWith("relatorio_2026-04")) return txt(r, F("relatorio_2026-04.test.json.enc"));

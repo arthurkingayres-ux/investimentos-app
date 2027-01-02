@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { TELAS, abrirSessao, abrirTela, numerosDaTela } from "./numeros-comum";
+import { TELAS, VARIACOES, abrirSessao, abrirTela, numerosDaTela } from "./numeros-comum";
 
 // Fase 7a.DC.1, critério 3: com o olho fechado, nenhum valor em moeda e nenhuma
 // quantidade de cotas entra na página: nem texto, nem atributo. Percentual fica.
@@ -27,9 +27,9 @@ async function vazamentos(page: Page): Promise<string[]> {
     .map((t) => t.trim().slice(0, 120));
 }
 
-for (const t of TELAS) {
+for (const t of [...TELAS, ...VARIACOES]) {
   test(`discreto: ${t.nome} não deixa valor nem cota na página`, async ({ page }) => {
-    await abrirSessao(page, { discreto: true });
+    await abrirSessao(page, { discreto: true, portfolio: t.portfolio });
     await abrirTela(page, t);
     expect(await vazamentos(page)).toEqual([]);
   });

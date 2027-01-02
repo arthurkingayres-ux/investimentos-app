@@ -167,7 +167,7 @@ test.describe("7a.R.3.b Task 3 — cabeçalho, arco, frescor e tese", () => {
     // FII → --cat-fii (ocre), não o fallback --g-700.
     const cor = await page.locator(".tela-dossie .dossie-dot")
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(cor).toBe("rgb(164, 97, 26)");
+    expect(cor).toBe("rgb(156, 91, 23)");
   });
 
   test("ponte de vocabulário: 'Ação BR' e 'Exterior' NÃO caem no fallback teal", async ({ page }) => {
